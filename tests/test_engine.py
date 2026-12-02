@@ -129,13 +129,14 @@ def test_export_korean_path_and_warning(tmp_path):
 @pytest.mark.parametrize('case', json.loads((Path(__file__).parent/'fixtures/export_golden.json').read_text(encoding='utf-8')))
 def test_export_golden_manifests(case, tmp_path):
     # Hashes are schema 2 manifests recorded before the command-line program was removed.
-    # Schema 3 may differ only by its version number and the added auto_name.
+    # Schema 3 may differ only by its version number, auto_name and settings.labels (True here).
     doc = layout(**case['kwargs'])
     files = export(doc, tmp_path)
     assert {Path(f).name for f in files} == set(case['hashes'])
     for file in tmp_path.glob('*.json'):
         manifest = json.loads(file.read_text(encoding='utf-8'))
         assert manifest['schema_version'] == 3 and manifest.pop('auto_name') == doc['stem']
+        assert manifest['settings'].pop('labels') is True
         manifest['schema_version'] = 2
         text = json.dumps(manifest, ensure_ascii=False, indent=2)
         assert hashlib.sha256(text.encode('utf-8')).hexdigest() == case['hashes'][file.name]

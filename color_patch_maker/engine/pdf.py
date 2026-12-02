@@ -9,7 +9,7 @@ from reportlab.lib.units import mm
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from color_patch_maker.engine import LABEL_FONT, MIN_LABEL_PT, file_name, patch_label
 
-# 3: adds auto_name (the automatic file name) for user-named output.
+# 3: adds auto_name (the automatic file name) and settings.labels (False = no printed labels).
 MANIFEST_SCHEMA_VERSION = 3
 
 
@@ -18,6 +18,9 @@ def verify(pdf_path, manifest_path):
     version = manifest.get('schema_version')
     if type(version) is not int or version not in (1, 2, MANIFEST_SCHEMA_VERSION):
         raise EngineError('pdf.schema', target='schema_version', value=version)
+    printed_labels = manifest.get('settings', {}).get('labels', True) if version >= 3 else True
+    if not isinstance(printed_labels, bool):
+        raise EngineError('pdf.label_format', target='manifest.labels', value=printed_labels)
     with pikepdf.open(pdf_path) as pdf:
         if len(pdf.pages) != 1:
             raise EngineError('pdf.page_count', target='pdf.pages', value=len(pdf.pages))
@@ -62,7 +65,13 @@ def verify(pdf_path, manifest_path):
             elif op == 'Tj':
                 labels.append(str(operands[0]))
                 text_states.append((font_name, font_size, text_matrix, fill))
-        if version >= 2:
+        if not printed_labels:
+            # Label-free output shows no text (Tj is the only text-showing operator
+            # allowed; ReportLab's empty BT/Tf/TL/ET preamble shows nothing) and the
+            # manifest carries no label data.
+            if labels or any('label' in p or 'label_font_pt' in p for p in manifest['patches']):
+                raise EngineError('pdf.label_format', target='pdf.labels', value=labels)
+        elif version >= 2:
             expected_labels = [patch_label(p) for p in manifest['patches']]
             if labels != expected_labels or labels != [p['label'] for p in manifest['patches']]:
                 raise EngineError('pdf.label_format', target='pdf.labels', value=labels)
@@ -89,7 +98,7 @@ def verify(pdf_path, manifest_path):
                 raise EngineError('pdf.color', target='pdf.cmyk', value=values)
             if any(abs(a-b) > .001 for a, b in zip(rect, patch['rect_mm'])):
                 raise EngineError('pdf.patch_position', target='pdf.rect_mm', value=rect)
-            if patch['label'] not in labels:
+            if printed_labels and patch['label'] not in labels:
                 raise EngineError('pdf.label', target='pdf.label', value=patch['label'])
     return True
 
@@ -152,6 +161,8 @@ def export(document, out_dir, name=None):
                 x, y, w, h = p['rect_mm']
                 canvas.setFillColorCMYK(*(v/100 for v in p['cmyk']))
                 canvas.rect(x*mm, y*mm, w*mm, h*mm, stroke=0, fill=1)
+                if 'label' not in p:
+                    continue  # Labels off (DESIGN.md 3.6): patches only.
                 canvas.setFillColorCMYK(0, 0, 0, 1)
                 font_size = p['label_font_pt']
                 canvas.setFont(LABEL_FONT, font_size)

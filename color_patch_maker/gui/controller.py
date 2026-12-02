@@ -23,6 +23,7 @@ class Controller:
             if field.objectName() not in self.output_fields:
                 field.textChanged.connect(self.refresh)
         self.widget('grid_channels').currentTextChanged.connect(self.refresh)
+        self.widget('layout_labels').toggled.connect(self.refresh)
         window.sidebar.tabs.currentChanged.connect(self.refresh)
         self.widget('previous_page_button').clicked.connect(lambda: self.change_page(-1))
         self.widget('next_page_button').clicked.connect(lambda: self.change_page(1))
@@ -55,6 +56,7 @@ class Controller:
             args['patch_size'] = None
         if mode == 'grid':
             args['channels'] = self.widget('grid_channels').currentText()
+        args['labels'] = self.widget('layout_labels').isChecked()
         return mode, args, mapping
 
     def refresh(self, *_):
@@ -98,7 +100,7 @@ class Controller:
             settings = d['settings']
             paper = '×'.join(f'{v:g}' for v in d['paper_mm'])
             size = self.t('layout.auto') if settings['patch_size'] is None else self.t('layout.size_mm', size=settings['patch_size'])
-            self.widget('layout_summary').setText(self.t('layout.summary', paper=paper, margin=settings['margin'], size=size))
+            self.widget('layout_summary').setText(self.t('layout.summary' if settings['labels'] else 'layout.summary_unlabeled', paper=paper, margin=settings['margin'], size=size))
             self.widget('paper_info').setText(self.t('layout.paper_info', paper=paper))
             self.widget('file_name').setPlaceholderText(d['stem'])
             try:
@@ -114,7 +116,7 @@ class Controller:
         if not any(key.startswith(layout_keys) for key in errors):
             paper = '×'.join(f'{float(v):g}' for v in args['paper'])
             size = self.t('layout.auto') if args['patch_size'] is None else self.t('layout.size_mm', size=float(args['patch_size']))
-            self.widget('layout_summary').setText(self.t('layout.summary', paper=paper, margin=float(args['margin']), size=size))
+            self.widget('layout_summary').setText(self.t('layout.summary' if args['labels'] else 'layout.summary_unlabeled', paper=paper, margin=float(args['margin']), size=size))
             self.widget('paper_info').setText(self.t('layout.paper_info', paper=paper))
         else:
             self.widget('layout_summary').setText('–')

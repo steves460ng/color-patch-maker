@@ -1,7 +1,7 @@
 """Main window composition and input/preview controller."""
 from pathlib import Path
-from PySide6.QtCore import QSettings
-from PySide6.QtGui import QIcon
+from PySide6.QtCore import QSettings, Qt
+from PySide6.QtGui import QIcon, QAction, QKeySequence
 from .settings import restore, save
 from .language import normalize_preference, resolve_language, translator
 from color_patch_maker.engine.messages import t
@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QL
 from .sidebar import Sidebar, named
 from .preview import Preview
 from .controller import Controller
+from .work import WorkController
 
 ICON_PATH = Path(__file__).with_name('resources') / 'app.ico'
 
@@ -31,12 +32,19 @@ class MainWindow(QMainWindow):
         self.setWindowIcon(app_icon())
         self.setMinimumSize(1024, 720)
         self.resize(1200, 800)
-        central = QWidget()
-        box = QVBoxLayout(central)
-        box.setContentsMargins(12, 12, 12, 12)
-        header = QHBoxLayout()
-        header.addWidget(QLabel(self.t('app.title')))
-        header.addStretch()
+        # The menu bar replaces the former title row (DESIGN.md 4.1): menus on the
+        # left, paper information and the language selector in its right corner.
+        menu_bar = self.menuBar()
+        menu_bar.setObjectName('menu_bar')
+        file_menu = menu_bar.addMenu(self.t('menu.file'))
+        file_menu.setObjectName('file_menu')
+        self.open_work_action = QAction(self.t('menu.open_work'), self)
+        self.open_work_action.setObjectName('open_work_action')
+        self.open_work_action.setShortcut(QKeySequence(QKeySequence.StandardKey.Open))
+        file_menu.addAction(self.open_work_action)
+        corner = QWidget(menu_bar)
+        header = QHBoxLayout(corner)
+        header.setContentsMargins(0, 0, 8, 0)
         header.addWidget(named(QLabel('–'), 'paper_info'))
         self.language_combo = named(QComboBox(), 'language_selector')
         self.language_combo.setAccessibleName(self.t('language.title'))
@@ -44,10 +52,11 @@ class MainWindow(QMainWindow):
         self.language_combo.addItem(t('language.ko', 'ko'), 'ko')
         self.language_combo.addItem(t('language.en', 'en'), 'en')
         self.language_combo.setCurrentIndex(self.language_combo.findData(self.language_preference))
-        # Match the existing title row's height so the body retains its space.
-        self.language_combo.setFixedHeight(15)
         header.addWidget(self.language_combo)
-        box.addLayout(header)
+        menu_bar.setCornerWidget(corner, Qt.Corner.TopRightCorner)
+        central = QWidget()
+        box = QVBoxLayout(central)
+        box.setContentsMargins(12, 8, 12, 12)
         columns = QHBoxLayout()
         columns.setSpacing(12)
         self.sidebar = Sidebar(self.t)
@@ -69,6 +78,8 @@ class MainWindow(QMainWindow):
         ''')
         self.restore_notice = restore(self, self.settings)
         self.controller = Controller(self)
+        self.work = WorkController(self)
+        self.open_work_action.triggered.connect(self.work.open)
         self.language_combo.currentIndexChanged.connect(self.change_language)
 
     def change_language(self):

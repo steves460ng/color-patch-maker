@@ -59,7 +59,7 @@ class TemplateController:
 
     def current_values(self):
         fields = {key: self.controller.widget(key).text() for key in DEFAULTS}
-        return validate_template(values_from_fields(fields))
+        return validate_template(values_from_fields(fields, self.controller.widget('layout_labels').isChecked()))
 
     def values(self, identity):
         return self.users[identity[5:]] if identity.startswith('user:') else template_values(identity)
@@ -88,9 +88,11 @@ class TemplateController:
 
     def apply(self, values):
         fields = fields_from_values(values)
-        blockers = [QSignalBlocker(self.controller.widget(key)) for key in fields]
+        labels = self.controller.widget('layout_labels')
+        blockers = [QSignalBlocker(self.controller.widget(key)) for key in fields] + [QSignalBlocker(labels)]
         for key, value in fields.items():
             self.controller.widget(key).setText(value)
+        labels.setChecked(values.get('labels', True))
         del blockers
         self.controller.refresh()
 

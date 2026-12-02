@@ -67,7 +67,7 @@ Example: C40 M70 Y20 K0 → C30 M75 Y30 K5, 11 patches
 
 - **Whole-number CMYK only.** The printer outputs whole numbers, so every patch value and label is a whole number. Decimals are rejected with a message, never rounded.
 - **One file, one page.** Works with RIPs that can't separate pages. When the patches don't fit on one sheet, they are split into several single-page PDFs named `_01`, `_02`, and so on.
-- **Every patch is labeled with its CMYK value,** ready to read off the print. The base color and the ramp's start and end are marked.
+- **Every patch is labeled with its CMYK value,** ready to read off the print. The base color and the ramp's start and end are marked. To fit more patches on small media, turn off **Show patch labels** under Layout: patches can then shrink to 5 mm (on a card, 10 mm patches fit 28 per card instead of 8). The print then carries no values, so look them up with **File → Open work…**.
 - **Colors are saved as vectors and checked again.** Every patch is written as a DeviceCMYK vector, and the PDF is read back to confirm the values and positions.
 - **Existing files are never overwritten.** File names carry the input values (for example `C40_M70_Y20_K0_CM_s1.pdf`), and `_v2` is added if the name is taken. To use your own name, type it in the file name box above **Create PDFs**; leave it blank for the automatic name. Names Windows can't use (such as `a:b` or `CON`) are flagged instead of changed.
 - **Values beyond 0–100% are held at 0 and 100.** If the edge of a grid goes out of range, you get a warning, and patches that end up with the same value are still printed.
@@ -78,7 +78,7 @@ Example: C40 M70 Y20 K0 → C30 M75 Y30 K5, 11 patches
 | --- | --- |
 | Mode tabs | Switch between the two-channel grid and the start–end ramp. Each tab keeps its own inputs. |
 | Settings | Enter CMYK, step and patch counts. Invalid values are flagged right under the field. |
-| Layout | Set the sheet (305×505 mm by default), margin (20 mm by default), patch size (auto or mm) and patch spacing. |
+| Layout | Set the sheet (305×505 mm by default), margin (20 mm by default), patch size (auto or mm), patch spacing and whether patch labels are printed. |
 | Preview | Shows the patch layout at the sheet's true proportions, with page buttons when the output spans several sheets. |
 | Selected patch | Shows the values of the patch you clicked and puts them into the next run as the base, start or end. |
 | Notices and save | Show warnings and results, and create the PDF in the folder you choose. |
@@ -86,6 +86,10 @@ Example: C40 M70 Y20 K0 → C30 M75 Y30 K5, 11 patches
 The window stays responsive while the PDF is being made. When it finishes, you see the list of files and the check result, and **Open folder** takes you straight there. The save folder and layout settings come back the next time you open the app.
 
 Expand Layout to choose **Default** (305×505 mm) or **Card** (85.6×54 mm). Save the sheet, margin, spacing and patch size you use often under a name with **Save template**. Saving over an existing name asks first, and only templates you created can be deleted. **Reset to defaults** resets only the layout and keeps your colors, patch counts and save folder.
+
+### Opening earlier work
+
+Choose **File → Open work…** (Ctrl+O) and pick the `.json` file saved next to a PDF. After you confirm, the mode, its inputs and the layout come back as they were when that PDF was made, and the preview jumps to that sheet. Click a patch to read its values, which is how you find the value of a patch printed without labels. If the PDF is in the same folder, it is checked again. Opening only reads the files; it never changes them.
 
 The Card template uses a 2 mm margin and 18 mm patches, fitting up to 8 patches (4×2) per card. A 7×7 grid becomes 8 PDFs and a 3×3 grid becomes 2, with labels for every CMYK value.
 
