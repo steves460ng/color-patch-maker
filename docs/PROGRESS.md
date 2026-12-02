@@ -161,6 +161,7 @@ GUI는 2-1 배치, 2-2 연결, 2-3 출력의 세 PR로 나눠 진행합니다(�
 | 2026-12-02 | 버전 번호 배포 압축 파일 | `scripts/package_windows.ps1` 추가: `pyproject.toml` 버전으로 `release/ColorPatchMaker-<버전>-windows-x64.zip` 생성, 같은 버전 파일은 덮어쓰지 않음. `build_windows.ps1`이 빌드 전 이름 확인·빌드 후 압축, CI가 압축·압축 해제 후 출력 확인·같은 버전 거부를 확인하고 압축 파일을 아티팩트로 보관. PowerShell은 이 환경에 없어 로컬 실행 못 함, CI 결과는 PR 참조. 앱 코드 변경 없음 | 배포 때 버전 올리기 |
 | 2026-12-02 | groundwork 세팅 | 기존 코드 저장소라 적용 검토 후 고른 항목만: `scripts/check.py`(조용한 검사), `scripts/ci_status.py`, `.claude/settings.json`·`guard_bash.py` 훅, AGENTS.md 검사·CI·병합 규칙, CLAUDE.md(AGENTS.md 참조), `/generate-tests`, ci.yml(Action v7, 문서 변경 건너뜀, Windows 빌드는 main·수동, 아티팩트 수동 1일). notes.md·CONTEXT.md·포맷 훅·이슈 양식은 넣지 않음. 로컬: check 945개 통과, 실패 출력·ZIP 커밋 검사·훅 16사례·settings JSON 확인 | CI 결과 확인, 병합 후 main의 Windows 빌드 결과 확인 |
 | 2026-12-02 | README 갱신 | 영문·한글 함께: 새로 바뀐 점(파일 이름, 라벨 끄기, 작업 열기, 메뉴 바, 버전 이름 ZIP, CLI 삭제), 메뉴 바 위치의 언어 선택, 화면 표에 메뉴 바·파일 이름, 카드 문단 위치 정리, ZIP 약 63MB(CI 빌드 기준). 코드 변경 없음 | Drive 배포본을 새 빌드로 교체 |
+| 2026-12-02 | 배포를 GitHub Releases로 | 사용자 결정: Google Drive 대신 Releases, 태그로 자동 배포. 사용자가 `v0.1.0`을 직접 게시(커밋 `0818ef3`). `release.yml` 추가(태그·버전 일치 확인, 전체 검사, 빌드, 출력 확인 2회, 릴리스 생성·ZIP 첨부, 기존 릴리스 덮어쓰기 거부, 워크플로 변경 PR에서는 게시 없이 시험 실행). README 링크를 `releases/latest`로, AGENTS·BUILD_WINDOWS·DEVELOPMENT·handoff 갱신. 실제 태그 게시는 미실행 | 다음 배포 때 버전 올린 뒤 태그 push, 결과 확인 |
 
 ## 단계별 검증 요약
 

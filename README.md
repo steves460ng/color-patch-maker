@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://drive.google.com/file/d/1jVFRYr7_GB6gT_6guhcR8KIbclYbl9Ag/view?usp=sharing"><b>Download for Windows</b></a> · Windows 10/11 x64 · ZIP, about 63 MB
+  <a href="https://github.com/steves460ng/color-patch-maker/releases/latest"><b>Download for Windows</b></a> · Windows 10/11 x64 · ZIP, about 63 MB
 </p>
 
 <p align="center">
@@ -101,14 +101,14 @@ Choose **File → Open work…** (Ctrl+O) and pick the `.json` file saved next t
 - **Turn off patch labels** to fit more, smaller patches (down to 5 mm) on small media such as cards.
 - **File → Open work…** reopens an earlier PDF's settings from its `.json` file, so you can read the values of unlabeled patches or carry on from that run.
 - A menu bar at the top now holds the File menu, the sheet size and the language selector.
-- The download ZIP name now includes the version number.
+- Downloads now come from the GitHub Releases page, and the ZIP name includes the version number.
 - The command-line program `cpm.exe` has been removed. Everything is done in the app.
 
 ## Download and install
 
 For Windows 10/11 x64. There is no installer; just unzip and run.
 
-1. [Download the ZIP](https://drive.google.com/file/d/1jVFRYr7_GB6gT_6guhcR8KIbclYbl9Ag/view?usp=sharing) (Google Drive, about 63 MB). The file name carries the version, for example `ColorPatchMaker-0.2.0-windows-x64.zip`.
+1. Open the [latest release](https://github.com/steves460ng/color-patch-maker/releases/latest) and download `ColorPatchMaker-<version>-windows-x64.zip` under **Assets** (about 63 MB). Earlier versions are on the [Releases](https://github.com/steves460ng/color-patch-maker/releases) page.
 2. Unzip it wherever you like.
 3. Run `ColorPatchMaker.exe` from the unzipped folder.
 

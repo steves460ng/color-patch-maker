@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://drive.google.com/file/d/1jVFRYr7_GB6gT_6guhcR8KIbclYbl9Ag/view?usp=sharing"><b>Windows용 내려받기</b></a> · Windows 10/11 x64 · ZIP 약 63MB
+  <a href="https://github.com/steves460ng/color-patch-maker/releases/latest"><b>Windows용 내려받기</b></a> · Windows 10/11 x64 · ZIP 약 63MB
 </p>
 
 <p align="center">
@@ -101,14 +101,14 @@ PDF를 만드는 동안에도 화면은 멈추지 않습니다. 끝나면 만들
 - **패치 라벨을 끌 수 있습니다.** 카드처럼 작은 용지에 더 작은 패치(5mm까지)를 더 많이 넣을 수 있습니다.
 - **파일 → 작업 열기…**로 지난 PDF의 `.json` 파일을 열어 설정을 되살립니다. 라벨 없는 패치의 값을 확인하거나 그 작업에서 이어서 할 수 있습니다.
 - 창 위쪽에 메뉴 바가 생겼습니다. 파일 메뉴, 용지 크기, 언어 선택이 여기에 있습니다.
-- 내려받는 ZIP 파일 이름에 버전 번호가 들어갑니다.
+- 내려받기는 GitHub Releases 페이지에서 하며, ZIP 파일 이름에 버전 번호가 들어갑니다.
 - 명령줄 프로그램 `cpm.exe`는 없앴습니다. 모든 작업은 앱에서 합니다.
 
 ## 내려받기와 설치
 
 Windows 10/11 x64용입니다. 설치 과정 없이 압축만 풀어서 실행합니다.
 
-1. [ZIP 내려받기](https://drive.google.com/file/d/1jVFRYr7_GB6gT_6guhcR8KIbclYbl9Ag/view?usp=sharing) (Google Drive, 약 63MB). 파일 이름에 버전이 들어 있습니다(예: `ColorPatchMaker-0.2.0-windows-x64.zip`).
+1. [최신 릴리스](https://github.com/steves460ng/color-patch-maker/releases/latest)에서 **Assets** 아래의 `ColorPatchMaker-<버전>-windows-x64.zip`을 내려받습니다(약 63MB). 이전 버전은 [Releases](https://github.com/steves460ng/color-patch-maker/releases) 페이지에 있습니다.
 2. 압축을 원하는 위치에 풉니다.
 3. 압축을 푼 폴더에서 `ColorPatchMaker.exe`를 실행합니다.
 

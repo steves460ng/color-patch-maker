@@ -3,6 +3,24 @@
 이 문서는 Windows 10/11 x64와 Windows PowerShell 5.1 이상을 기준으로 합니다.
 Windows 실행 파일은 Windows에서 빌드합니다. Linux 빌드는 설정 점검용이며 Windows 검증을 대신하지 않습니다.
 
+## 0. 배포 (GitHub Releases)
+
+배포본은 GitHub Releases에 올립니다. README의 내려받기 링크는 최신 릴리스를 가리킵니다.
+
+1. `pyproject.toml`의 `version`을 올리는 PR을 만들고 병합합니다(예: `0.1.0` → `0.2.0`).
+2. 병합된 `main`에 태그를 붙여 push합니다.
+
+   ```powershell
+   git switch main
+   git pull --ff-only origin main
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```
+3. `Release` 워크플로가 Windows에서 실행됩니다. 순서: 태그와 `pyproject.toml` 버전 일치 확인 → 전체 검사 → 빌드 → 실행 파일 출력 확인 → `ColorPatchMaker-<버전>-windows-x64.zip` 생성 → 압축을 푼 실행 파일로 출력 확인 → 릴리스 생성과 ZIP 첨부(제목 `ColorPatchMaker-<버전>`, 변경 내역은 병합된 PR로 자동 작성).
+4. 하나라도 실패하면 릴리스를 만들지 않습니다. 같은 태그의 릴리스가 이미 있으면 덮어쓰지 않고 실패합니다. 버전을 올려 다시 태그를 붙이세요.
+
+이 문서의 아래 절차(로컬 빌드)는 배포 전 확인이나 Python 없는 PC에서 직접 확인할 때 씁니다. 릴리스 워크플로를 고치는 PR에서는 같은 빌드가 게시 없이 시험 실행됩니다.
+
 ## 1. 준비 확인
 
 [Python 3.12.10 다운로드](https://www.python.org/downloads/release/python-31210/)에서 **Windows installer (64-bit)**를 설치하세요. 설치 옵션에서 Python Launcher(`py`)를 포함합니다. [Git for Windows](https://git-scm.com/download/win)도 설치한 뒤 새 PowerShell을 엽니다.

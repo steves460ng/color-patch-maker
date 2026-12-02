@@ -51,7 +51,7 @@
 - 자동 테스트: `main`(`4b9547f`)에서 817개 통과(Linux, 화면 없는 Qt).
 - Windows 실제 확인(사용자 PC, 2026-11-09): `4b9547f`로 `build_windows.ps1` 빌드 성공(테스트 817개 통과), `check_windows.ps1` 통과, CLI 오류 메시지 영어 확인. 그 전 `24b717d` 빌드에서 Python 없는 PC 실행(`_internal` 필요), 바로가기 실행, 아이콘, 한글 사용자 경로 확인.
 - 현장 확인(사용자, 2026-11-09): 4.5pt 라벨은 돋보기가 필요하지만 작업에 문제없음.
-- 배포본: README의 Windows 내려받기는 Google Drive의 `ColorPatchMaker.zip`(약 87MB)이다. 같은 Drive 파일의 새 버전으로 교체해 링크를 유지한다. 2026-11-09 21:11에 `4b9547f` 다국어 빌드로 교체했다(사용자).
+- 배포본: 2026-12-02부터 Google Drive 대신 GitHub Releases를 쓴다. `v0.1.0`은 사용자가 직접 올렸다(커밋 `0818ef3`, `ColorPatchMaker-0.1.0-windows-x64.zip`). 다음부터는 `pyproject.toml` 버전을 올리고 `v<버전>` 태그를 push하면 `release.yml`이 빌드·검사 후 릴리스를 만든다. README 내려받기 링크는 `releases/latest`.
 
 ## 제안과 가정 (확정 아님)
 
@@ -76,7 +76,7 @@
   - PySide6가 기본 의존성이라 CLI만 설치해도 함께 설치된다.
   - 리뷰 중 로컬에서만 나왔던 영어 문구 후보(병합되지 않음): "Patch gap mm", "Open the output folder in File Explorer.", "label-only layout".
 - 병합 후 남은 원격 브랜치(자동 삭제 설정 이전 것): `docs/gui-phase-split`, `feat/gui-layout`, `feat/gui-output`. 지워도 잃는 내용 없음. 이 작업 환경에서는 원격 브랜치 삭제 권한이 없었다.
-- 버전 번호와 태그가 없다. 배포본이 어느 커밋인지는 PROGRESS.md 기록으로만 안다.
+- 버전은 `pyproject.toml`, 배포본은 `v<버전>` 태그와 GitHub Release로 추적한다.
 
 ## 다음 작업 (순서대로)
 
