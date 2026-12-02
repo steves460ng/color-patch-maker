@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TESTS = ROOT / 'tests'
 PACKAGE = 'color_patch_maker'
-# Release builds go to Google Drive, never into the repository.
+# Release builds go to GitHub Releases, never into the repository.
 FORBIDDEN_COMMITTED = ('*.zip', '*.exe')
 MAX_FAILURES = 20
 
@@ -111,7 +111,7 @@ def main(argv):
     started = time.monotonic()
     committed = committed_release_files()
     if committed:
-        return report(False, ['check: FAILED (release files are committed; they belong on Google Drive)',
+        return report(False, ['check: FAILED (release files are committed; they belong on GitHub Releases)',
                               *committed[:MAX_FAILURES]], ci)
     targets = related_tests(paths) if paths else []
     if targets is not None and paths and not targets:

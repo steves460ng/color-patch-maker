@@ -42,5 +42,5 @@
 - PR을 병합하기 전에는 마지막 커밋의 CI 결과를 반드시 확인합니다. 확인하지 못했으면 병합을 보류하고 사용자에게 알립니다. PR에서 돌지 않는 Windows 빌드 job은 병합 후 `main`에서 결과를 확인합니다.
 - PR 병합은 사용자가 대화에서 그 PR을 명시적으로 승인했을 때만 합니다. 리뷰 승인, CI 통과, 다른 PR에 대한 이전 승인은 허가가 아닙니다.
 - `main`에 직접 push하지 않습니다(훅이 막습니다). 빌드 결과(`.venv`, `build`, `dist`, `release`)는 읽지 않습니다. 권한으로 막힌 파일을 우회해서 읽지 않습니다.
-- Actions 사용량: Windows 테스트는 PR마다, Windows 빌드는 `main` push와 수동 실행에서만 돌립니다. 아티팩트는 수동 실행에서만 올리고 `retention-days: 1`을 적습니다. 결과 요약은 `$GITHUB_STEP_SUMMARY`에 남깁니다. 워크플로를 고칠 때도 이 규칙을 따릅니다.
-- 배포 ZIP은 저장소에 커밋하지 않습니다(Google Drive에 올림). 검사 명령이 `*.zip`, `*.exe` 커밋을 막습니다.
+- Actions 사용량: Windows 테스트는 PR마다, Windows 빌드는 `main` push·수동 실행·릴리스 태그에서만 돌립니다. 아티팩트는 수동 실행과 릴리스 job 사이 전달에서만 올리고 `retention-days: 1`을 적습니다. 결과 요약은 `$GITHUB_STEP_SUMMARY`에 남깁니다. 워크플로를 고칠 때도 이 규칙을 따릅니다.
+- 배포는 GitHub Releases로 합니다. `pyproject.toml`의 version을 올린 PR을 병합한 뒤 `v<버전>` 태그를 push하면 `release.yml`이 빌드·검사 후 릴리스를 만듭니다. 릴리스(태그 push 포함)는 사용자가 대화에서 릴리스를 올리라고 명시적으로 요청했을 때만 합니다. 버전 올리기, PR 병합 승인, CI 통과는 릴리스 요청이 아닙니다. 배포 ZIP은 저장소에 커밋하지 않습니다(검사 명령이 `*.zip`, `*.exe` 커밋을 막습니다).
