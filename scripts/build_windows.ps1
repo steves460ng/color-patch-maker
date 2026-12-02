@@ -32,16 +32,13 @@ try {
     $env:QT_QPA_PLATFORM = 'offscreen'
     Invoke-Checked $python @('-m', 'pytest', '-q')
     $env:QT_QPA_PLATFORM = $oldPlatform
-    $stage = 'cpm 콘솔 빌드'
-    Invoke-Checked $python @('-m', 'PyInstaller', '--noconfirm', '--clean', 'cpm.spec')
     $stage = 'ColorPatchMaker GUI 빌드'
     Invoke-Checked $python @('-m', 'PyInstaller', '--noconfirm', '--clean', 'ColorPatchMaker.spec')
-    foreach ($file in @('dist\cpm\cpm.exe', 'dist\ColorPatchMaker\ColorPatchMaker.exe', 'dist\ColorPatchMaker\_internal\PySide6\plugins\platforms\qwindows.dll', 'dist\ColorPatchMaker\_internal\color_patch_maker\gui\resources\app.ico')) {
+    foreach ($file in @('dist\ColorPatchMaker\ColorPatchMaker.exe', 'dist\ColorPatchMaker\_internal\PySide6\plugins\platforms\qwindows.dll', 'dist\ColorPatchMaker\_internal\color_patch_maker\gui\resources\app.ico')) {
         if (-not (Test-Path $file -PathType Leaf)) { throw "결과 파일 누락: $file" }
     }
     Write-Host '빌드 완료 (실행 검증은 check_windows.ps1 및 GUI 수동 확인 필요)'
-    Write-Host '아이콘: 두 실행 파일과 GUI 창에 app.ico 적용. 탐색기에 이전 아이콘이 보이면 아이콘 캐시 문제입니다(BUILD_WINDOWS.md 참고).'
-    Write-Host (Join-Path (Get-Location) 'dist\cpm\cpm.exe')
+    Write-Host '아이콘: 실행 파일과 GUI 창에 app.ico 적용. 탐색기에 이전 아이콘이 보이면 아이콘 캐시 문제입니다(BUILD_WINDOWS.md 참고).'
     Write-Host (Join-Path (Get-Location) 'dist\ColorPatchMaker\ColorPatchMaker.exe')
 } catch {
     Write-Host "실패 [$stage]: $($_.Exception.Message)" -ForegroundColor Red

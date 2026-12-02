@@ -48,43 +48,41 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build_windows.
 if ($LASTEXITCODE -ne 0) { throw '빌드 실패: 위 단계별 오류를 확인하세요.' }
 ```
 
-Python 3.12 x64 확인 → `.venv-build` 생성 → 고정 의존성 설치 → 전체 offscreen 테스트 → 콘솔·GUI 빌드를 순서대로 실행합니다. 실패하면 그 단계에서 멈춥니다. 재실행하면 기존 build/dist의 같은 앱 빌드 결과는 갱신되므로 배포본은 별도로 보관하세요. 앱이 생성한 PDF는 이 스크립트가 삭제하지 않습니다.
+Python 3.12 x64 확인 → `.venv-build` 생성 → 고정 의존성 설치 → 전체 offscreen 테스트 → GUI 빌드를 순서대로 실행합니다. 실패하면 그 단계에서 멈춥니다. 재실행하면 기존 build/dist의 같은 앱 빌드 결과는 갱신되므로 배포본은 별도로 보관하세요. 앱이 생성한 PDF는 이 스크립트가 삭제하지 않습니다.
 
 정상 출력 예시(경로와 테스트 수는 버전에 따라 달라질 수 있음):
 
 ```text
 414 passed ...
 빌드 완료 (실행 검증은 check_windows.ps1 및 GUI 수동 확인 필요)
-C:\work\color-patch-maker\dist\cpm\cpm.exe
 C:\work\color-patch-maker\dist\ColorPatchMaker\ColorPatchMaker.exe
 ```
 
-두 앱은 **onedir 폴더 배포**입니다. GUI의 onefile 압축 해제에 따른 시작 지연을 피하고 파일 구성을 확인하기 쉽게 했습니다. CLI도 같은 배포 방식을 사용합니다.
+실행 파일은 `ColorPatchMaker.exe` 하나이며 **onedir 폴더 배포**입니다. onefile 압축 해제에 따른 시작 지연을 피하고 파일 구성을 확인하기 쉽게 했습니다.
 
-- 콘솔: `dist\cpm\cpm.exe` — `dist\cpm` 폴더 전체를 옮깁니다.
 - GUI: `dist\ColorPatchMaker\ColorPatchMaker.exe` — `dist\ColorPatchMaker` 폴더 전체를 옮깁니다.
-- 각각의 `_internal` 폴더를 포함해야 합니다. EXE만 복사하거나 두 `_internal`을 합치지 마세요.
+- `_internal` 폴더를 포함해야 합니다. EXE만 복사하지 마세요.
 - ReportLab 데이터(글꼴 포함), pikepdf 네이티브 라이브러리는 PyInstaller 수집 설정/훅으로 포함합니다. GUI는 Qt 훅과 플랫폼 플러그인 수집을 사용하며 Windows 빌드는 `qwindows.dll` 포함 여부를 확인합니다.
-- 아이콘: `color_patch_maker\gui\resources\app.ico`(16~256px 7개 크기)를 두 EXE 파일 아이콘과 GUI 창·작업 표시줄 아이콘에 씁니다. 빌드 스크립트는 빌드 전에 아이콘 파일을, 빌드 후에 GUI 폴더 안의 아이콘 포함 여부를 확인합니다. 아이콘을 바꿀 때는 같은 경로의 파일만 교체하고 다시 빌드합니다.
+- 아이콘: `color_patch_maker\gui\resources\app.ico`(16~256px 7개 크기)를 EXE 파일 아이콘과 GUI 창·작업 표시줄 아이콘에 씁니다. 빌드 스크립트는 빌드 전에 아이콘 파일을, 빌드 후에 GUI 폴더 안의 아이콘 포함 여부를 확인합니다. 아이콘을 바꿀 때는 같은 경로의 파일만 교체하고 다시 빌드합니다.
 - `pefile`, `pywin32-ctypes`는 Windows PyInstaller의 빌드 의존성으로 버전을 고정했습니다. 앱 런타임 의존성 추가는 없습니다.
 
-## 4. 빌드 후 CLI 확인
+## 4. 빌드 후 출력 확인
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\check_windows.ps1
 if ($LASTEXITCODE -ne 0) { throw '실행 확인 실패: 위 오류와 진단 폴더를 확인하세요.' }
 ```
 
-Python을 호출하지 않고 `cpm.exe`만 실행합니다. 새 `%TEMP%\cpm-check-<고유값>` 폴더에서 기본 격자·보간·50mm 지정 분할 출력을 만들고 모든 PDF/JSON 쌍을 역검사합니다. `40.5`와 `40.0`은 오류 종료 코드 2와 파일 미생성을 확인합니다. 기존 파일은 건드리지 않고 결과를 남깁니다.
+Python을 호출하지 않고 `ColorPatchMaker.exe`를 화면 없이(offscreen) 임시 설정으로 실행합니다. 실행 파일에 묶인 엔진이 새 `%TEMP%\cpm-check-<고유값>\output` 폴더에 기본 격자·보간·50mm 지정 분할 출력을 만들고 모든 PDF/JSON 쌍을 역검사한 뒤, `40.5`와 `40.0` 입력이 거부되는지 확인하고 `result.json`을 남깁니다. 사용자 설정과 기존 파일은 건드리지 않습니다.
 
 정상 출력의 마지막 부분:
 
 ```text
-확인 완료: grid/ramp/split, PDF 4 개 역검사, 소수 입력 2건 종료 코드 2
+확인 완료: grid/ramp/split 출력·역검사, 소수 입력 2건 거부
 결과 폴더: C:\Users\...\AppData\Local\Temp\cpm-check-...
 ```
 
-소수 검사의 `오류: ...` 출력은 예상된 결과입니다. 마지막 완료 문구와 프로세스 종료 코드 0을 확인하세요. 실패 시 출력된 진단 폴더의 `stdout.txt`, `stderr.txt`에 마지막 실행 출력이 남습니다.
+마지막 완료 문구와 프로세스 종료 코드 0을 확인하세요. 실패하면 진단 폴더의 `output\result.json`에 오류가 남습니다.
 
 ## 5. GUI 실행과 수동 확인
 
@@ -97,10 +95,10 @@ Start-Process .\dist\ColorPatchMaker\ColorPatchMaker.exe
 | 항목 | 결과(통과/실패/미확인) | 비고 |
 | --- | --- | --- |
 | Windows 버전·화면 배율·빌드 커밋 | | |
-| 빌드 완료, 두 실행 파일과 내부 파일 존재 | | |
-| CLI 기본 격자·보간·분할·역검사·소수 거부 | | |
+| 빌드 완료, 실행 파일과 내부 파일 존재 | | |
+| 출력 확인 스크립트(격자·보간·분할·역검사·소수 거부) | | |
 | GUI 창 열림, 별도 콘솔 창 없음 | | |
-| 아이콘: 탐색기의 두 EXE, GUI 창 제목 표시줄, 작업 표시줄 | | |
+| 아이콘: 탐색기의 EXE, GUI 창 제목 표시줄, 작업 표시줄 | | |
 | 격자·보간 미리보기 및 패치 선택 | | |
 | 실제 폴더 선택 창으로 저장 폴더 선택 | | |
 | PDF 만들기, 생성 중 입력 잠금·창 응답 | | |
@@ -108,7 +106,7 @@ Start-Process .\dist\ColorPatchMaker\ColorPatchMaker.exe
 | 1024×720, 1600×900에서 알림 가림 없음(기본·입력 오류·생성 중·완료·실패) | | |
 | Windows 글꼴·배율에서 두 탭 전환 및 창 크기 변경 | | |
 | 종료 후 재실행 시 폴더·레이아웃 복원, CMYK 기본값 | | |
-| Python 없는 PC의 CLI 확인 스크립트 통과 | | |
+| Python 없는 PC의 출력 확인 스크립트 통과 | | |
 | Python 없는 PC의 GUI 및 실제 PDF 생성 | | |
 
 실패 화면은 존재하지 않는 폴더 입력이나 쓰기 권한 없는 테스트 폴더로 확인하세요. 저장할 중요한 파일이 있는 폴더의 권한은 바꾸지 마세요.
@@ -119,7 +117,6 @@ Start-Process .\dist\ColorPatchMaker\ColorPatchMaker.exe
 
 ```text
 ColorPatchMaker-release/
-  cpm/                  (dist/cpm 전체)
   ColorPatchMaker/       (dist/ColorPatchMaker 전체)
   check_windows.ps1     (scripts/check_windows.ps1 복사본)
 ```
@@ -127,8 +124,8 @@ ColorPatchMaker-release/
 대상 PC에서 이 폴더를 열어 PowerShell로 실행합니다. Python과 소스 저장소는 필요 없습니다.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\check_windows.ps1 -Cpm .\cpm\cpm.exe
-if ($LASTEXITCODE -ne 0) { throw '대상 PC CLI 확인 실패' }
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\check_windows.ps1 -App .\ColorPatchMaker\ColorPatchMaker.exe
+if ($LASTEXITCODE -ne 0) { throw '대상 PC 출력 확인 실패' }
 Start-Process .\ColorPatchMaker\ColorPatchMaker.exe
 ```
 
@@ -143,6 +140,6 @@ Start-Process .\ColorPatchMaker\ColorPatchMaker.exe
 - Qt 플랫폼 플러그인 오류: GUI `_internal\PySide6\plugins\platforms\qwindows.dll`을 포함해 폴더 전체가 복사됐는지 확인하세요. 다른 Qt 앱의 `QT_PLUGIN_PATH`/`QT_QPA_PLATFORM_PLUGIN_PATH` 환경 변수가 설정됐다면 새 PowerShell에서 해당 값의 영향을 확인하세요. 임의 DLL 다운로드 대신 원본 빌드를 다시 복사하세요.
 - 탐색기에 이전 아이콘이 보임: Windows 아이콘 캐시 때문입니다. `dist` 폴더를 다른 이름의 폴더로 복사해 확인하거나, 로그아웃 후 다시 로그인하세요. 창과 작업 표시줄 아이콘이 맞으면 빌드는 정상입니다.
 - 실행 중 DLL 오류: x64 Windows인지, 전체 폴더를 복사했는지 먼저 확인하고 오류의 DLL 이름과 화면을 보내세요.
-- 보내줄 자료: 위 확인 표, Windows 버전·화면 배율·Python 버전·빌드 커밋, 실패 단계부터 끝까지 PowerShell 출력, GUI 오류 화면, 확인 스크립트 진단 폴더의 stdout/stderr 및 관련 PDF/JSON. 경로의 사용자 이름 등 개인정보는 가려도 됩니다.
+- 보내줄 자료: 위 확인 표, Windows 버전·화면 배율·Python 버전·빌드 커밋, 실패 단계부터 끝까지 PowerShell 출력, GUI 오류 화면, 확인 스크립트 진단 폴더의 `result.json` 및 관련 PDF/JSON. 경로의 사용자 이름 등 개인정보는 가려도 됩니다.
 
 Linux에서 수행한 검사와 Windows 미검증 상태는 [PROGRESS.md](PROGRESS.md)에 기록합니다.

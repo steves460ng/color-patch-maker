@@ -2,8 +2,6 @@ import os
 os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
 import copy
 import json
-import subprocess
-import sys
 import threading
 from pathlib import Path
 import errno
@@ -59,7 +57,7 @@ def test_folder_and_dialog(window,tmp_path,monkeypatch):
 
 @pytest.mark.parametrize('mode',['grid','ramp'])
 @pytest.mark.parametrize('split',[False,True])
-def test_collision_output_and_cli(window,tmp_path,split,mode):
+def test_collision_output_matches_engine(window,tmp_path,split,mode):
     if mode=='ramp':window.sidebar.tabs.setCurrentIndex(1)
     if split:
         if mode=='ramp':value(window,'ramp_count',40)
@@ -80,16 +78,11 @@ def test_collision_output_and_cli(window,tmp_path,split,mode):
             assert verify(p,str(Path(p).with_suffix('.json')))
             with pikepdf.open(p) as pdf: assert len(pdf.pages)==1
     assert all(Path(p).read_bytes()==data for p,data in unchanged.items())
-    cli_dir=tmp_path/'cli'
-    args=[sys.executable,'-m','color_patch_maker.cli',mode]
-    args += ['--cmyk','40','70','20','0'] if mode=='grid' else ['--from','40','70','20','0','--to','30','75','30','5','--count','40' if split else '11']
-    args += ['--out-dir',str(cli_dir)]
-    if split:args+=['--patch-size','60']
-    result=subprocess.run(args,capture_output=True,text=True)
-    assert result.returncode==0,result.stderr
-    cli_json=[p for p in json.loads(result.stdout)['files'] if p.endswith('.json')]
+    inputs=dict(cmyk=[40,70,20,0]) if mode=='grid' else dict(start=[40,70,20,0],end=[30,75,30,5],count=40 if split else 11)
+    if split:inputs['patch_size']=60
+    engine_json=[p for p in export(layout(mode,**inputs),tmp_path/'engine') if p.endswith('.json')]
     gui_json=[p for p in predicted if p.endswith('.json')]
-    assert [json.loads(Path(p).read_text(encoding='utf-8'))['patches'] for p in gui_json]==[json.loads(Path(p).read_text(encoding='utf-8'))['patches'] for p in cli_json]
+    assert [json.loads(Path(p).read_text(encoding='utf-8'))['patches'] for p in gui_json]==[json.loads(Path(p).read_text(encoding='utf-8'))['patches'] for p in engine_json]
     value(window,'grid_step',2)
     assert not wid(window,'output_status').isVisible() and not wid(window,'open_folder_button').isEnabled()
 

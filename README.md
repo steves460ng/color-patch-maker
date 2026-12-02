@@ -89,29 +89,13 @@ Expand Layout to choose **Default** (305×505 mm) or **Card** (85.6×54 mm). Sav
 
 The Card template uses a 2 mm margin and 18 mm patches, fitting up to 8 patches (4×2) per card. A 7×7 grid becomes 8 PDFs and a 3×3 grid becomes 2, with labels for every CMYK value.
 
-## Command line
-
-For repeated jobs, the same features are available in the command-line program `cpm.exe`, which is included in the download. Command-line help, warnings and errors are always in English, regardless of the app language.
-
-```powershell
-cpm.exe grid --cmyk 40 70 20 0 --channels CM --step 1 --cols 7 --rows 7 --out-dir output
-cpm.exe ramp --from 40 70 20 0 --to 30 75 30 5 --count 11 --out-dir output
-cpm.exe verify output\C40_M70_Y20_K0_CM_s1.pdf output\C40_M70_Y20_K0_CM_s1.json
-```
-
-Use `--template card` for the card layout, or `--template default`. Any `--paper`, `--margin`, `--gap` or `--patch-size` you add takes priority over the template. Templates you saved yourself are available in the app only.
-
-```powershell
-cpm.exe grid --cmyk 40 70 20 0 --cols 3 --rows 3 --template card --out-dir cards
-```
-
 ## Download and install
 
 For Windows 10/11 x64. There is no installer; just unzip and run.
 
 1. [Download ColorPatchMaker.zip](https://drive.google.com/file/d/1jVFRYr7_GB6gT_6guhcR8KIbclYbl9Ag/view?usp=sharing) (Google Drive, about 87 MB)
 2. Unzip it wherever you like.
-3. Run `ColorPatchMaker.exe` from the unzipped folder. The command-line program `cpm.exe` is included too.
+3. Run `ColorPatchMaker.exe` from the unzipped folder.
 
 - Don't move the program file on its own. It needs the `_internal` folder next to it, so move the whole folder. To start it from the desktop, use a shortcut instead of a copy.
 - The program isn't signed, so Windows may show "Windows protected your PC" the first time. Choose **More info → Run anyway**. If your work PC blocks it, ask your administrator.

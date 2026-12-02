@@ -1,7 +1,6 @@
 """Catalog coverage and Korean behavior recorded before the refactor."""
 import ast
 import json
-import os
 import re
 from pathlib import Path
 from string import Formatter
@@ -136,51 +135,6 @@ def test_expanded_reserved_names():
     for name in engine.reserved_template_names():
         with pytest.raises(ValueError,match='기본 제공 이름·별칭과 사용자 설정은 이름으로 사용할 수 없습니다.'):
             TemplateController.check_name(name, language='ko')
-
-
-CLI_GOLDEN=json.loads((Path(__file__).parent/'fixtures/cli_en.json').read_text(encoding='utf-8'))
-
-
-def normalize_cli_output_paths(stdout, folder):
-    # Normalize only the output-directory prefix, including its JSON-escaped separator.
-    encoded_path = json.dumps(str(folder), ensure_ascii=False)[1:-1]
-    sep = json.dumps(os.sep)[1:-1]
-    return stdout.replace(encoded_path + sep, '{OUTPUT}/')
-
-
-def test_cli_output_paths_with_windows_separator(monkeypatch):
-    monkeypatch.setattr(os, 'sep', '\\')
-    folder = r'C:\Users\사용자\출력'
-    for case in CLI_GOLDEN:
-        if not case['hashes']:
-            continue
-        expected = case['stdout']
-        files = json.loads(expected)['files']
-        stdout = json.dumps({
-            'files': [folder + os.sep + name.removeprefix('{OUTPUT}/') for name in files]
-        }, ensure_ascii=False) + '\n'
-        assert normalize_cli_output_paths(stdout, folder) == expected
-
-
-@pytest.mark.parametrize('case',CLI_GOLDEN,ids=lambda case:' '.join(case['args']))
-def test_cli_english_output(case,tmp_path):
-    import hashlib
-    import subprocess
-    import sys
-    from color_patch_maker.engine.pdf import verify
-    folder=tmp_path/'출력'
-    args=case['args'] if '--help' in case['args'] else [*case['args'],'--out-dir',str(folder)]
-    env=os.environ.copy();env['PYTHONIOENCODING']='utf-8'
-    result=subprocess.run([sys.executable,'-m','color_patch_maker.cli',*args],env=env,
-                          capture_output=True,text=True,encoding='utf-8')
-    assert normalize_cli_output_paths(result.stdout,folder)==case['stdout']
-    assert result.stderr==case['stderr']
-    assert result.returncode==case['code']
-    assert {p.name for p in folder.glob('*')}==set(case['hashes'])
-    for file in folder.glob('*.json'):
-        # Text files use native newlines on Windows; compare their UTF-8 content.
-        assert hashlib.sha256(file.read_text(encoding='utf-8').encode('utf-8')).hexdigest()==case['hashes'][file.name]
-        assert verify(file.with_suffix('.pdf'),file)
 
 
 def test_template_dialog_wording_unchanged(tmp_path,monkeypatch):
