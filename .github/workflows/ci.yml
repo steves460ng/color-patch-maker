@@ -74,9 +74,28 @@ jobs:
       - name: Output check with the built executable
         shell: powershell
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\check_windows.ps1
-      - name: Upload build
+      - name: Package versioned ZIP
+        shell: powershell
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\package_windows.ps1
+      - name: Output check from the extracted ZIP
+        shell: powershell
+        run: |
+          $zips = @(Get-ChildItem release -Filter 'ColorPatchMaker-*-windows-x64.zip')
+          if ($zips.Count -ne 1) { throw "Expected one versioned ZIP, found $($zips.Count)" }
+          Write-Host "ZIP: $($zips[0].Name)"
+          $unzipped = Join-Path $env:RUNNER_TEMP 'unzipped'
+          Expand-Archive -LiteralPath $zips[0].FullName -DestinationPath $unzipped
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\check_windows.ps1 -App (Join-Path $unzipped 'ColorPatchMaker.exe')
+      - name: Same-version ZIP is not overwritten
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\package_windows.ps1 -CheckOnly
+          if ($LASTEXITCODE -eq 0) { throw 'An existing same-version ZIP was not refused.' }
+          $global:LASTEXITCODE = 0
+      - name: Upload versioned ZIP
         uses: actions/upload-artifact@v4
         with:
           name: ColorPatchMaker-windows-${{ github.sha }}
-          path: dist/ColorPatchMaker
+          path: release/ColorPatchMaker-*-windows-x64.zip
+          if-no-files-found: error
           retention-days: 14

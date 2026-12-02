@@ -127,7 +127,7 @@ MainWindow는 위젯을 만들기 전에 언어를 결정하고 `translator(lang
 | 작업 | 환경 | 내용 |
 | --- | --- | --- |
 | Tests | ubuntu-24.04, windows-2022, Python 3.12 x64 | `requirements-dev.txt` 고정 의존성 설치, `pip check`, offscreen 전체 pytest. Linux는 Qt 런타임 라이브러리와 DejaVu·Noto CJK 글꼴을 설치한다. |
-| Windows build and output check | windows-2022 | 테스트 통과 뒤 `ColorPatchMaker.spec`으로 빌드, 결과 파일(EXE·`qwindows.dll`·아이콘) 확인, `scripts/check_windows.ps1`로 실행 파일 출력 확인. `dist/ColorPatchMaker`를 아티팩트 `ColorPatchMaker-windows-<커밋>`으로 14일 보관한다. |
+| Windows build and output check | windows-2022 | 테스트 통과 뒤 `ColorPatchMaker.spec`으로 빌드, 결과 파일(EXE·`qwindows.dll`·아이콘) 확인, `scripts/check_windows.ps1`로 실행 파일 출력 확인. `scripts/package_windows.ps1`로 `release/ColorPatchMaker-<버전>-windows-x64.zip`을 만들고, 그 압축을 푼 실행 파일로 출력 확인을 한 번 더 하며, 같은 버전 압축 파일을 다시 만들려 하면 거부되는지 확인한다. 압축 파일을 아티팩트 `ColorPatchMaker-windows-<커밋>`으로 14일 보관한다. |
 
 CI 결과는 자동 검사다. Windows 화면·폴더 선택 창·배율·실물 인쇄 확인을 대신하지 않으며, PROGRESS.md에는 둘을 나눠 적는다. 배포 ZIP은 지금처럼 BUILD_WINDOWS.md 절차로 만든다(아티팩트는 확인용).
 

@@ -48,12 +48,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build_windows.
 if ($LASTEXITCODE -ne 0) { throw '빌드 실패: 위 단계별 오류를 확인하세요.' }
 ```
 
-Python 3.12 x64 확인 → `.venv-build` 생성 → 고정 의존성 설치 → 전체 offscreen 테스트 → GUI 빌드를 순서대로 실행합니다. 실패하면 그 단계에서 멈춥니다. 재실행하면 기존 build/dist의 같은 앱 빌드 결과는 갱신되므로 배포본은 별도로 보관하세요. 앱이 생성한 PDF는 이 스크립트가 삭제하지 않습니다.
+배포 압축 파일 이름 확인 → Python 3.12 x64 확인 → `.venv-build` 생성 → 고정 의존성 설치 → 전체 offscreen 테스트 → GUI 빌드 → 버전 번호를 넣은 배포 압축 파일 생성을 순서대로 실행합니다. 실패하면 그 단계에서 멈춥니다. 재실행하면 기존 build/dist의 같은 앱 빌드 결과는 갱신되므로 배포본은 별도로 보관하세요. 앱이 생성한 PDF는 이 스크립트가 삭제하지 않습니다.
 
 정상 출력 예시(경로와 테스트 수는 버전에 따라 달라질 수 있음):
 
 ```text
 414 passed ...
+배포 압축 파일: C:\work\color-patch-maker\release\ColorPatchMaker-0.1.0-windows-x64.zip (86.0 MB, 항목 ...개)
 빌드 완료 (실행 검증은 check_windows.ps1 및 GUI 수동 확인 필요)
 C:\work\color-patch-maker\dist\ColorPatchMaker\ColorPatchMaker.exe
 ```
@@ -64,6 +65,9 @@ C:\work\color-patch-maker\dist\ColorPatchMaker\ColorPatchMaker.exe
 - `_internal` 폴더를 포함해야 합니다. EXE만 복사하지 마세요.
 - ReportLab 데이터(글꼴 포함), pikepdf 네이티브 라이브러리는 PyInstaller 수집 설정/훅으로 포함합니다. GUI는 Qt 훅과 플랫폼 플러그인 수집을 사용하며 Windows 빌드는 `qwindows.dll` 포함 여부를 확인합니다.
 - 아이콘: `color_patch_maker\gui\resources\app.ico`(16~256px 7개 크기)를 EXE 파일 아이콘과 GUI 창·작업 표시줄 아이콘에 씁니다. 빌드 스크립트는 빌드 전에 아이콘 파일을, 빌드 후에 GUI 폴더 안의 아이콘 포함 여부를 확인합니다. 아이콘을 바꿀 때는 같은 경로의 파일만 교체하고 다시 빌드합니다.
+- **배포 압축 파일:** `release\ColorPatchMaker-<버전>-windows-x64.zip`. `scripts\package_windows.ps1`이 만들며, 버전은 `pyproject.toml`의 `[project] version`에서 읽습니다. 압축 파일 안 맨 위에 `ColorPatchMaker.exe`와 `_internal`이 있어서, 풀고 나서 바로 실행하면 됩니다. 만든 뒤 EXE·`qwindows.dll`·아이콘이 들어 있는지 확인합니다.
+- **버전 올리기:** 배포할 때마다 `pyproject.toml`의 `version`을 올립니다(예: `0.1.0` → `0.2.0`). 같은 버전의 압축 파일이 `release`에 이미 있으면 덮어쓰지 않고, 빌드를 시작하기 전에 멈춥니다. 같은 버전으로 다시 만들려면 기존 파일을 다른 곳으로 옮기세요.
+- 이미 빌드한 `dist\ColorPatchMaker`만 다시 묶을 때는 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\package_windows.ps1`을 실행합니다.
 - `pefile`, `pywin32-ctypes`는 Windows PyInstaller의 빌드 의존성으로 버전을 고정했습니다. 앱 런타임 의존성 추가는 없습니다.
 
 ## 4. 빌드 후 출력 확인
@@ -113,11 +117,11 @@ Start-Process .\dist\ColorPatchMaker\ColorPatchMaker.exe
 
 ## 6. Python 없는 PC에서 확인
 
-다음 구조를 USB나 ZIP으로 옮깁니다. ZIP은 모두 압축 해제한 다음 실행합니다.
+배포 압축 파일(`release\ColorPatchMaker-<버전>-windows-x64.zip`)과 `scripts\check_windows.ps1` 복사본을 USB 등으로 옮깁니다. 압축 파일은 `ColorPatchMaker` 폴더에 모두 풉니다.
 
 ```text
 ColorPatchMaker-release/
-  ColorPatchMaker/       (dist/ColorPatchMaker 전체)
+  ColorPatchMaker/       (배포 압축 파일을 푼 내용: ColorPatchMaker.exe, _internal)
   check_windows.ps1     (scripts/check_windows.ps1 복사본)
 ```
 
