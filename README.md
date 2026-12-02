@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://drive.google.com/file/d/1jVFRYr7_GB6gT_6guhcR8KIbclYbl9Ag/view?usp=sharing"><b>Download for Windows</b></a> · Windows 10/11 x64 · ZIP, about 87 MB
+  <a href="https://drive.google.com/file/d/1jVFRYr7_GB6gT_6guhcR8KIbclYbl9Ag/view?usp=sharing"><b>Download for Windows</b></a> · Windows 10/11 x64 · ZIP, about 63 MB
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 
 When a printed color doesn't match the physical sample, nudging the numbers and reprinting over and over gets tedious. Enter the original CMYK value, and Color Patch Maker builds a print-ready PDF chart of nearby colors laid out by rules you choose. Put the print next to the sample, pick the closest patch, and use the CMYK value printed under it.
 
-The interface follows your system language: Korean on Korean systems, English otherwise. You can choose Auto (system), 한국어 or English beside the sheet information at the top of the window. Changes apply the next time you open the app.
+The interface follows your system language: Korean on Korean systems, English otherwise. You can choose Auto (system), 한국어 or English at the right end of the menu bar, next to the sheet information. Changes apply the next time you open the app.
 
 ## How it works
 
@@ -76,28 +76,39 @@ Example: C40 M70 Y20 K0 → C30 M75 Y30 K5, 11 patches
 
 | Area | What it does |
 | --- | --- |
+| Menu bar | **File → Open work…** reopens an earlier output. The sheet size and the language selector sit at the right end. |
 | Mode tabs | Switch between the two-channel grid and the start–end ramp. Each tab keeps its own inputs. |
 | Settings | Enter CMYK, step and patch counts. Invalid values are flagged right under the field. |
 | Layout | Set the sheet (305×505 mm by default), margin (20 mm by default), patch size (auto or mm), patch spacing and whether patch labels are printed. |
 | Preview | Shows the patch layout at the sheet's true proportions, with page buttons when the output spans several sheets. |
 | Selected patch | Shows the values of the patch you clicked and puts them into the next run as the base, start or end. |
-| Notices and save | Show warnings and results, and create the PDF in the folder you choose. |
+| Notices and save | Show warnings and results. Choose the save folder, optionally type a file name, and create the PDF. |
 
 The window stays responsive while the PDF is being made. When it finishes, you see the list of files and the check result, and **Open folder** takes you straight there. The save folder and layout settings come back the next time you open the app.
 
 Expand Layout to choose **Default** (305×505 mm) or **Card** (85.6×54 mm). Save the sheet, margin, spacing and patch size you use often under a name with **Save template**. Saving over an existing name asks first, and only templates you created can be deleted. **Reset to defaults** resets only the layout and keeps your colors, patch counts and save folder.
 
+The Card template uses a 2 mm margin and 18 mm patches, fitting up to 8 patches (4×2) per card. A 7×7 grid becomes 8 PDFs and a 3×3 grid becomes 2, with labels for every CMYK value.
+
 ### Opening earlier work
 
 Choose **File → Open work…** (Ctrl+O) and pick the `.json` file saved next to a PDF. After you confirm, the mode, its inputs and the layout come back as they were when that PDF was made, and the preview jumps to that sheet. Click a patch to read its values, which is how you find the value of a patch printed without labels. If the PDF is in the same folder, it is checked again. Opening only reads the files; it never changes them.
 
-The Card template uses a 2 mm margin and 18 mm patches, fitting up to 8 patches (4×2) per card. A 7×7 grid becomes 8 PDFs and a 3×3 grid becomes 2, with labels for every CMYK value.
+## What's new
+
+**December 2026**
+- **Choose the file name** when saving. Leave it blank to keep the automatic name.
+- **Turn off patch labels** to fit more, smaller patches (down to 5 mm) on small media such as cards.
+- **File → Open work…** reopens an earlier PDF's settings from its `.json` file, so you can read the values of unlabeled patches or carry on from that run.
+- A menu bar at the top now holds the File menu, the sheet size and the language selector.
+- The download ZIP name now includes the version number.
+- The command-line program `cpm.exe` has been removed. Everything is done in the app.
 
 ## Download and install
 
 For Windows 10/11 x64. There is no installer; just unzip and run.
 
-1. [Download ColorPatchMaker.zip](https://drive.google.com/file/d/1jVFRYr7_GB6gT_6guhcR8KIbclYbl9Ag/view?usp=sharing) (Google Drive, about 87 MB)
+1. [Download the ZIP](https://drive.google.com/file/d/1jVFRYr7_GB6gT_6guhcR8KIbclYbl9Ag/view?usp=sharing) (Google Drive, about 63 MB). The file name carries the version, for example `ColorPatchMaker-0.2.0-windows-x64.zip`.
 2. Unzip it wherever you like.
 3. Run `ColorPatchMaker.exe` from the unzipped folder.
 
@@ -110,4 +121,4 @@ For Windows 10/11 x64. There is no installer; just unzip and run.
 - Colors on screen are for reference only. Always judge color from the print.
 - The CMYK values stored in the PDF are checked, but a RIP or printer may still change the color, and that can't be guaranteed.
 - Prints have no header, only one line of CMYK values under each patch. The base color is marked `*` and the ramp's start and end `>` and `<`. Patch IDs appear in the app when you select a patch.
-- Labels shrink from 7 pt to as small as 4.5 pt to fit the patch. At 4.5 pt a loupe helps. If even that size doesn't fit, the app asks you to make the patches larger or use fewer of them.
+- Labels shrink from 7 pt to as small as 4.5 pt to fit the patch. At 4.5 pt a loupe helps. If even that size doesn't fit, the app asks you to make the patches larger or use fewer of them. Turning labels off removes this limit.
