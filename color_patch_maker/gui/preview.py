@@ -3,7 +3,7 @@ from PySide6.QtCore import QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPen, QFont
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout
 from .sidebar import named, label, button
-from color_patch_maker.engine import LABEL_FONT, template_values
+from color_patch_maker.engine import LABEL_FONT, LABEL_SPACE_MM, template_values
 
 
 def screen_color(values):
@@ -71,8 +71,10 @@ class PaperPlaceholder(QWidget):
                 painter.setBrush(Qt.BrushStyle.NoBrush)
                 painter.setPen(QPen(QColor('#087fbe') if patch['id']==self.selected_id else QColor('#111111'), 2))
                 painter.drawRect(box.adjusted(1,1,-1,-1))
-            # Clip every label to its own engine-assigned 6 mm label strip.
-            strip = QRectF(box.left(),box.bottom(),box.width(),6*scale)
+            if 'label' not in patch:
+                continue  # Labels off: the engine assigned no label strip.
+            # Clip every label to its own engine-assigned label strip.
+            strip = QRectF(box.left(),box.bottom(),box.width(),LABEL_SPACE_MM*scale)
             painter.save()
             painter.setClipRect(strip)
             painter.setPen(QColor('#111111'))

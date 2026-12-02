@@ -3,7 +3,7 @@ from .settings import DEFAULTS
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
-    QComboBox, QPushButton, QToolButton, QTabBar, QScrollArea, QGroupBox,
+    QComboBox, QPushButton, QToolButton, QTabBar, QScrollArea, QGroupBox, QCheckBox,
     QSizePolicy, QStackedWidget, QPlainTextEdit,
 )
 
@@ -159,6 +159,10 @@ class Sidebar(QWidget):
         self.row(fields, [(self.t('layout.width'), 'layout_width', DEFAULTS['layout_width']), (self.t('layout.height'), 'layout_height', DEFAULTS['layout_height'])])
         self.row(fields, [(self.t('layout.margin'), 'layout_margin', DEFAULTS['layout_margin']), (self.t('layout.gap'), 'layout_gap', DEFAULTS['layout_gap'])])
         self.row(fields, [(self.t('layout.patch_size'), 'layout_patch_size', DEFAULTS['layout_patch_size'])])
+        labels = named(QCheckBox(self.t('layout.labels')), 'layout_labels')
+        labels.setChecked(True)
+        fields.addWidget(labels)
+        self.focus_widgets.append(labels)
         layout_outer.addWidget(self.layout_fields)
         self.layout_fields.hide()
         self.layout_toggle.toggled.connect(self.toggle_layout)

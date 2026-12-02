@@ -121,6 +121,7 @@ class OutputController:
     def lock(self, locked):
         for name in ['mode_tabs','settings_scroll','output_folder','file_name','browse_button']:
             self.widget(name).setEnabled(not locked)
+        self.window.open_work_action.setEnabled(not locked)
         self.window.preview.setEnabled(not locked)
         self.widget('make_pdf_button').setEnabled(False)
 

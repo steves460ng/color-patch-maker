@@ -36,7 +36,8 @@ Windows에서는 `.venv/bin/` 대신 `.venv/Scripts/`를 사용합니다.
 | `template_id(name)` | default/card 또는 기존 한국어 표시 이름을 내부 식별자로 바꿉니다(이전 설정 호환). |
 | `template_values(name)` | 기본 제공 레이아웃 사본을 반환합니다. default/card 별칭도 받으며 값은 engine/templates.py 한 곳에 정의합니다. |
 | `validate_template(values)` | 색·방식 입력 없이 기존 layout()의 1×1 검사로 레이아웃을 검증하고 정규화합니다. 실제 입력의 라벨·칸 수 제약은 layout()이 별도로 검사합니다. |
-| `layout(mode, **입력)` | PDF를 쓰지 않고 장 목록과 패치 ID·정수 CMYK·라벨·mm 사각형을 반환합니다. 좌표 원점은 용지 왼쪽 아래입니다. |
+| `layout(mode, **입력, labels=True)` | PDF를 쓰지 않고 장 목록과 패치 ID·정수 CMYK·라벨·mm 사각형을 반환합니다. 좌표 원점은 용지 왼쪽 아래입니다. `labels=False`이면 라벨 공간(`LABEL_SPACE_MM`, 6mm)과 4.5pt 검사가 빠지고 패치에 `label`·`label_font_pt` 키가 없습니다. `settings['labels']`에 값이 남습니다. |
+| `engine.work.read_work(path)` | 출력한 매니페스트(schema 1~3)를 읽어 `mode`, `layout()` 인자, 장 번호, 다시 계산한 배치가 매니페스트와 같은지(`matches`)를 반환합니다. 값은 `layout()`의 같은 검사를 거치며 파일은 바꾸지 않습니다. 실패는 `work.*` 또는 기존 입력 오류 코드의 EngineError입니다. schema 1·2는 라벨 표시로 읽습니다. |
 | `input_errors(mode, **입력)` | 기존 검사 규칙으로 칸별 EngineError 객체를 반환합니다(예: `cmyk.0`, `paper.0`, `cols`). 여러 칸에 걸친 레이아웃 오류는 `layout()`이 보고합니다. |
 | `patch_label(patch)` | CMYK 한 줄과 기준색/시작/끝 표시를 반환합니다. 패치 ID는 인쇄하지 않습니다. |
 | `file_name(value)` | 사용자 파일 이름을 검사해 기본 이름(끝의 `.pdf` 제거)을 돌려줍니다. 빈 값·None은 자동 이름(None)입니다. 금지 문자·제어 문자, 앞뒤 공백, 끝의 점, Windows 예약 이름, 100자 초과는 `name.*` EngineError로 거부하고 고쳐 쓰지 않습니다. |
@@ -80,12 +81,12 @@ QT_QPA_PLATFORM=offscreen CPM_OFFSCREEN_SMOKE_SETTINGS="$(mktemp -d)" CPM_OFFSCR
 
 새 매니페스트는 **schema_version 2**입니다. 키 구조는 같지만 라벨 문구·허용 크기·헤더 유무의 출력 계약이 바뀌어 이전 출력과 구분합니다. 버전 2의 verify는 PDF 전체 텍스트의 순서·개수가 매니페스트 및 CMYK로부터 만든 라벨과 같은지 검사하므로 추가 헤더·빠진 중복 라벨도 거부합니다. Helvetica 글꼴, 폭에 맞춘 글자 크기, 폭 초과, 라벨 위치·검정색도 확인합니다. 기존 DeviceCMYK 패치 값·좌표·용지·단일 페이지 검사도 유지합니다.
 
-버전 1의 기존 PDF/매니페스트는 기존 검사를 유지하여 계속 확인할 수 있습니다. 2-9부터 새 출력은 **schema_version 3**이며 버전 2에 `auto_name`(자동 파일명)만 더했습니다. 사용자가 파일 이름을 바꿔도 어떤 설정의 출력인지 알 수 있게 하기 위함입니다. 버전 2·3은 같은 라벨 검사를 쓰고, 알 수 없는 버전은 거부합니다. `tests/fixtures/export_golden.json`의 해시는 버전 2 기준이며, 테스트는 버전 3 매니페스트에서 `auto_name`을 빼고 버전 번호를 2로 바꾼 내용이 그 해시와 같은지 확인합니다. 카드 템플릿은 85.6×54mm, 여백 2mm, 간격 1mm, 패치 18mm입니다.
+버전 1의 기존 PDF/매니페스트는 기존 검사를 유지하여 계속 확인할 수 있습니다. 새 출력은 **schema_version 3**이며 버전 2에 `auto_name`(자동 파일명, 2-9)과 `settings.labels`(라벨 표시, 2-10)를 더했습니다. 라벨 표시일 때 버전 2·3은 같은 라벨 검사를 씁니다. `settings.labels`가 false이면 역검사는 텍스트 표시 연산(`Tj`)이 하나도 없고 매니페스트 패치에 라벨 정보가 없는지 확인합니다. ReportLab은 글자가 없어도 빈 `BT/Tf/TL/ET` 머리를 쓰므로 이것은 허용합니다. 알 수 없는 버전은 거부합니다. `tests/fixtures/export_golden.json`의 해시는 버전 2 기준이며, 테스트는 버전 3 매니페스트에서 `auto_name`과 `settings.labels`(true)를 빼고 버전 번호를 2로 바꾼 내용이 그 해시와 같은지 확인합니다. 카드 템플릿은 85.6×54mm, 여백 2mm, 간격 1mm, 패치 18mm입니다.
 
 
 ## 문구 사전과 오류·경고 (2-6·2-7)
 
-사용자 문구는 `engine/messages.py`의 `KO`·`EN` 사전에 있습니다. `CATALOGS`의 `ko`·`en`은 각각 **128개 키**입니다(2-8에서 명령줄 문구 2개 삭제, 2-9에서 파일 이름 문구 7개 추가). 두 언어의 키와 문장 인자가 정확히 같습니다. `t(key, language='ko', **values)`로 완성된 문장 틀에 값을 채웁니다. 없는 키·언어, 누락되거나 불필요한 인자는 KeyError로 즉시 드러납니다. 문장 일부를 붙이지 않고 범위 상한 유무 등은 별도 문장 틀로 둡니다. GUI 생성·갱신·대화 상자가 같은 함수를 사용합니다.
+사용자 문구는 `engine/messages.py`의 `KO`·`EN` 사전에 있습니다. `CATALOGS`의 `ko`·`en`은 각각 **145개 키**입니다(2-8에서 명령줄 문구 2개 삭제, 2-9에서 파일 이름 문구 7개, 2-10에서 라벨·메뉴·작업 열기 문구 17개 추가). 두 언어의 키와 문장 인자가 정확히 같습니다. `t(key, language='ko', **values)`로 완성된 문장 틀에 값을 채웁니다. 없는 키·언어, 누락되거나 불필요한 인자는 KeyError로 즉시 드러납니다. 문장 일부를 붙이지 않고 범위 상한 유무 등은 별도 문장 틀로 둡니다. GUI 생성·갱신·대화 상자가 같은 함수를 사용합니다.
 
 - `EngineError(ValueError)`: `code`(사전 키), `target`(입력/검사 대상), `value`(문제가 된 값), `values`(문장 인자)를 가집니다. `str(error)`는 기존 한국어 문장이며 `error.render(language)`로 언어를 명시할 수 있습니다.
 - `Message`: `code`, `values`를 담고 `render(language)`로 경고·안내를 표시합니다. layout()의 고정 경고는 Message 목록이며 GUI의 분할 안내도 같은 구조입니다.
@@ -110,3 +111,12 @@ assert str(error) == error.render('ko')
 MainWindow는 위젯을 만들기 전에 언어를 결정하고 `translator(language)`를 `window.t`로 묶어 생성·갱신·대화 상자에 전달합니다. 엔진 객체에는 언어 상태를 저장하지 않습니다. 언어 선택은 즉시 저장하지만 **다음 실행부터 적용**합니다. 실행 중 문구 일부만 바뀌는 일을 피하고 입력·선택·출력 상태를 유지하기 위한 설계 제안 그대로의 동작입니다. 한국어·English 항목은 각 언어의 고유 이름으로 표시합니다.
 
 앱의 템플릿 대화 상자 버튼은 사전으로 표시합니다. 운영체제가 제공하는 폴더 선택 창과 파일 탐색기의 문구는 운영체제 설정을 따릅니다. 실제 Windows 대화 상자와 글꼴 배치는 수동 확인이 필요합니다. 한국어 캡처는 `docs/ui/screens/`, 영어는 `docs/ui/screens/en/`에 저장합니다.
+
+## 메뉴 바와 작업 열기 (2-10)
+
+창 맨 위는 `QMainWindow.menuBar()`입니다. "파일" 메뉴에 `open_work_action`("작업 열기…", 표준 열기 단축키)이 있고, 메뉴 바 오른쪽 모서리 위젯에 용지 정보(`paper_info`)와 언어 선택 상자를 둡니다. 예전 제목 줄을 대신하므로 언어 선택 상자의 고정 높이(15px)는 없앴습니다.
+
+`gui/work.py`의 `WorkController.open(path=None)`은 파일 선택 → `read_work()` → (실패하면 알림만, 입력 유지) → 확인 창 → 적용 순서입니다. 적용할 때는 열린 방식의 입력, 공통 레이아웃, 라벨 체크 상자, 탭을 신호를 막고 채운 뒤 `refresh()`를 한 번 부르고 장을 옮깁니다. 다른 탭 입력과 저장 폴더는 그대로 두고 파일 이름 칸은 비웁니다. 같은 이름의 PDF가 있으면 그 자리에서 `verify()`합니다. PDF 생성 중에는 메뉴 항목이 잠깁니다.
+
+레이아웃의 "패치 라벨 표시" 체크 상자(`layout_labels`)는 QSettings `layout_labels`(`true`/`false`)로 저장·복원하고, 사용자 템플릿 JSON에도 `labels`로 들어갑니다. `labels`가 없는 이전 템플릿은 라벨 표시로 읽습니다.
+

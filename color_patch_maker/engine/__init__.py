@@ -9,6 +9,7 @@ from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.lib.units import mm
 
 MIN_LABEL_PT = 4.5
+LABEL_SPACE_MM = 6  # Label strip under each patch; none when labels are off.
 LABEL_FONT = "Helvetica"
 FIT_TOLERANCE_MM = 1e-9
 
@@ -51,16 +52,19 @@ def color_name(c):
 
 def layout(mode, *, cmyk=None, start=None, end=None, channels='CM', step=1,
            cols=None, rows=7, count=None, paper=(305, 505), margin=20, gap=3,
-           patch_size=None):
+           patch_size=None, labels=True):
     if mode not in ('grid', 'ramp'):
         raise EngineError('input.mode', target='mode', value=mode)
+    if not isinstance(labels, bool):
+        raise EngineError('input.labels', target='labels', value=labels)
+    label_space = LABEL_SPACE_MM if labels else 0
     paper = [number(v, 'paper') for v in paper]
     if len(paper) != 2:
         raise EngineError('input.paper_count', target='paper', value=paper)
     margin, gap = number(margin, 'margin'), number(gap, 'gap')
     width, height = paper[0] - 2 * margin, paper[1] - 2 * margin
     size = None if patch_size is None else number(patch_size, 'patch-size', 5)
-    if width <= 0 or height <= 6:
+    if width <= 0 or height <= label_space:
         raise EngineError('layout.paper_space', target='paper/margin', value=dict(paper=paper, margin=margin))
     settings = dict(mode=mode, paper=paper, margin=margin, gap=gap, patch_size=size)
     patches = []
@@ -95,11 +99,11 @@ def layout(mode, *, cmyk=None, start=None, end=None, channels='CM', step=1,
         stem = f'{color_name(start)}_to_{color_name(end)}_n{count}'
     automatic = size is None
     if automatic:
-        size = min((width - (cols-1)*gap)/cols, (height - (rows-1)*gap)/rows - 6)
+        size = min((width - (cols-1)*gap)/cols, (height - (rows-1)*gap)/rows - label_space)
         if size < 5:
             raise EngineError('layout.auto_small', target='patch_size', value=size)
     capacity_x = cols if automatic else capacity(width + gap, size + gap)
-    capacity_y = rows if automatic else capacity(height + gap, size + 6 + gap)
+    capacity_y = rows if automatic else capacity(height + gap, size + label_space + gap)
     if min(capacity_x, capacity_y) < 1:
         raise EngineError('layout.patch_fit', target='patch_size', value=size)
     if mode == 'ramp' and cols > capacity_x:
@@ -114,14 +118,16 @@ def layout(mode, *, cmyk=None, start=None, end=None, channels='CM', step=1,
                     if index >= len(patches):
                         continue
                     p = patches[index].copy()
-                    p['rect_mm'] = [margin + (c-left)*(size+gap), paper[1]-margin-size-(r-top)*(size+6+gap), size, size]
-                    p['label'] = patch_label(p)
-                    font_size = min(7, 7*size*mm/stringWidth(p['label'], LABEL_FONT, 7))
-                    if font_size < MIN_LABEL_PT:
-                        raise EngineError('layout.label_size', target='patch_size', value=size, minimum=MIN_LABEL_PT)
-                    p['label_font_pt'] = font_size
+                    p['rect_mm'] = [margin + (c-left)*(size+gap), paper[1]-margin-size-(r-top)*(size+label_space+gap), size, size]
+                    if labels:
+                        p['label'] = patch_label(p)
+                        font_size = min(7, 7*size*mm/stringWidth(p['label'], LABEL_FONT, 7))
+                        if font_size < MIN_LABEL_PT:
+                            raise EngineError('layout.label_size', target='patch_size', value=size, minimum=MIN_LABEL_PT)
+                        p['label_font_pt'] = font_size
                     page.append(p)
             pages.append(dict(patches=page, number=len(pages)+1))
+    settings['labels'] = labels
     return dict(settings=settings, stem=stem, paper_mm=paper, pages=pages,
                 warnings=[Message("warning.clamped", count=sum(p.get("clamped", False) for p in patches))] if any(p.get('clamped') for p in patches) else [])
 
