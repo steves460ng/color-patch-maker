@@ -2,30 +2,46 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: landscape app window filling the screen — settings | sheet preview | selection & output */
+/* Layout: menu bar / 380px side panel (fixed tabs, scrolling body, fixed footer) | sheet preview */
 :root{
   --bg:#eef0f2; --panel:#ffffff; --ink:#1d2329; --muted:#5d6873; --line:#d5dae0;
   --accent:#0a6f8f; --accent-ink:#ffffff; --warn-bg:#fff3d6; --warn-ink:#7a5200;
-  --err:#b3261e; --paper:#ffffff; --sheet-shadow:0 1px 3px rgba(20,30,40,.18);
+  --ok-bg:#e3f3ea; --ok-ink:#1d5b37; --err:#b3261e; --paper:#ffffff; --sheet-shadow:0 1px 3px rgba(20,30,40,.18);
+  --scrim:rgba(20,30,40,.35);
   --sans:"IBM Plex Sans KR",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#15191d; --panel:#1e2328; --ink:#e4e8ec; --muted:#97a2ad; --line:#333b43;
   --accent:#4fb3d4; --accent-ink:#0b1a20; --warn-bg:#3a2f12; --warn-ink:#f3cf7a;
-  --err:#ff8a80; --paper:#f4f4f2; --sheet-shadow:0 1px 4px rgba(0,0,0,.6); color-scheme:dark}}
+  --ok-bg:#16301f; --ok-ink:#9fd8b2; --err:#ff8a80; --paper:#f4f4f2; --sheet-shadow:0 1px 4px rgba(0,0,0,.6);
+  --scrim:rgba(0,0,0,.55); color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#15191d; --panel:#1e2328; --ink:#e4e8ec; --muted:#97a2ad; --line:#333b43;
   --accent:#4fb3d4; --accent-ink:#0b1a20; --warn-bg:#3a2f12; --warn-ink:#f3cf7a;
-  --err:#ff8a80; --paper:#f4f4f2; --sheet-shadow:0 1px 4px rgba(0,0,0,.6); color-scheme:dark}
+  --ok-bg:#16301f; --ok-ink:#9fd8b2; --err:#ff8a80; --paper:#f4f4f2; --sheet-shadow:0 1px 4px rgba(0,0,0,.6);
+  --scrim:rgba(0,0,0,.55); color-scheme:dark}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{height:100%}
-body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;display:flex;flex-direction:column;gap:8px;
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;display:flex;flex-direction:column;gap:8px;
   padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .note{margin:0;color:var(--muted);font-size:12px}
-.app{flex:1;min-height:560px;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.titlebar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
-.titlebar h1{font-size:15px;font-weight:600;margin:0}
-.titlebar span{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.app{flex:1;min-height:600px;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+
+/* Menu bar replaces the old header row: menus left, paper info + language right */
+.menubar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 8px;border-bottom:1px solid var(--line);position:relative}
+.menus{display:flex;gap:2px}
+.menu{position:relative}
+.menu>button{font:inherit;font-size:13px;padding:5px 10px;border:0;border-radius:4px;background:transparent;color:var(--ink);cursor:pointer}
+.menu>button[aria-expanded="true"],.menu>button:hover{background:var(--bg)}
+.menu ul{position:absolute;left:0;top:100%;z-index:5;margin:2px 0 0;padding:4px;list-style:none;min-width:200px;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.menu li button{font:inherit;font-size:13px;width:100%;display:flex;justify-content:space-between;gap:16px;padding:6px 10px;border:0;border-radius:4px;background:transparent;color:var(--ink);cursor:pointer;text-align:left}
+.menu li button:hover,.menu li button:focus-visible{background:var(--bg)}
+.menu kbd{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.corner{display:flex;align-items:center;gap:8px}
+.corner span{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap}
+.corner select{width:auto;padding:2px 6px;font-size:12px;font-family:var(--sans)}
+
 .main{flex:1;min-height:0;display:grid;grid-template-columns:380px minmax(0,1fr)}
 .aux{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
 .modebar{padding:12px 16px;border-bottom:1px solid var(--line)}
@@ -38,57 +54,90 @@ details.card{display:block}
 .tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .tabs button{font:inherit;padding:8px;border:0;background:transparent;color:var(--ink);cursor:pointer}
 .tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
-.field{display:flex;flex-direction:column;gap:6px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
 .field>label,.legend{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em}
 .cmyk{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .cmyk label{display:flex;align-items:center;gap:4px;font-family:var(--mono);font-size:12px;color:var(--muted)}
 input,select{font:inherit;font-family:var(--mono);width:100%;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink)}
+input::placeholder{color:var(--muted);opacity:.75}
 input[aria-invalid="true"]{border-color:var(--err)}
 input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.err{color:var(--err);font-size:12px;min-height:0}
+.err{color:var(--err);font-size:12px}
+.err:empty{display:none}
 summary{cursor:pointer;font-weight:600;font-size:13px}
-details[open] summary{margin-bottom:2px}
 summary small{font-weight:400;color:var(--muted);font-family:var(--mono);margin-left:6px}
-details .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.layout-body{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.tpl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tpl select{flex:1 1 140px;font-family:var(--sans)}
+.layout-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.check input{width:auto;margin:0}
+.btn{font:inherit;font-size:13px;padding:6px 12px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:disabled{opacity:.4;cursor:default}
+
 .preview{padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;align-items:center;background:var(--bg)}
-.sheet-wrap{flex:1;min-height:0;width:100%;display:flex;justify-content:center}
-.sheet{position:relative;background:var(--paper);box-shadow:var(--sheet-shadow);height:100%;aspect-ratio:305/505;max-width:100%}
-.sheet .hdr{position:absolute;font-family:var(--mono);color:#333;font-size:9px;line-height:1.3;white-space:nowrap;overflow:hidden}
+.sheet-wrap{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+.sheet{position:relative;background:var(--paper);box-shadow:var(--sheet-shadow);flex:none}
 .patch{position:absolute;border:0;padding:0;cursor:pointer}
 .patch.ref{outline:2px solid #111;outline-offset:1px}
 .patch.sel{outline:2px solid #0a6f8f;outline-offset:2px}
-.patch .lb{position:absolute;left:0;top:100%;width:100%;overflow:hidden;text-overflow:clip;font-family:var(--mono);font-size:6px;color:#333;white-space:nowrap;margin-top:1px}
+.lb{position:absolute;font-family:Helvetica,Arial,sans-serif;color:#000;white-space:nowrap;line-height:1;pointer-events:none}
 .pager{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;color:var(--muted);flex-wrap:wrap;justify-content:center}
-.pager button,.btn{font:inherit;padding:6px 12px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);cursor:pointer}
+.pager button{font:inherit;padding:6px 12px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);cursor:pointer}
 .pager button:disabled{opacity:.4;cursor:default}
 .screen-note{font-size:12px;color:var(--muted)}
 .picked{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center}
 .chip{width:44px;height:44px;border-radius:3px;border:1px solid var(--line);flex:none}
 .picked code{font-family:var(--mono);font-size:13px}
 .picked .acts{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
-.picked .screen-note{grid-column:1/-1}
+.notices{display:flex;flex-direction:column;gap:6px}
+.warn,.ok,.bad{border-radius:4px;padding:6px 10px;font-size:13px;white-space:pre-line}
+.warn{background:var(--warn-bg);color:var(--warn-ink)}
+.ok{background:var(--ok-bg);color:var(--ok-ink);max-height:96px;overflow:auto}
+.bad{border:1px solid var(--err);color:var(--err)}
 
-.warn{background:var(--warn-bg);color:var(--warn-ink);border-radius:4px;padding:6px 10px;font-size:13px}
-.folder{display:flex;gap:6px;min-width:0;align-items:center}
-.folder .btn{white-space:nowrap;flex:none}
-.fname{font-family:var(--mono);font-size:12px;color:var(--ink);background:var(--bg);border-radius:4px;padding:6px 8px;overflow-wrap:anywhere}
-.primary{width:100%;font:inherit;font-weight:600;padding:11px 18px;border:0;border-radius:5px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.folder,.name{display:flex;gap:6px;min-width:0;align-items:center}
+.name span{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.fname{font-family:var(--mono);font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.actions{display:grid;grid-template-columns:1fr auto;gap:6px}
+.primary{font:inherit;font-weight:600;padding:11px 18px;border:0;border-radius:5px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
 .primary:disabled{opacity:.4;cursor:not-allowed}
-.done{font-size:13px;color:var(--muted)}
 .num{font-variant-numeric:tabular-nums}
 .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .stats div{min-width:0;background:var(--bg);border-radius:4px;padding:8px;display:flex;flex-direction:column;gap:2px}
 .stats b{font-family:var(--mono);font-size:16px;font-weight:500}
 .stats span{font-size:11px;color:var(--muted)}
-@media (max-width:760px){html,body{height:auto}.main{grid-template-columns:1fr}.aux{border-right:0;border-bottom:1px solid var(--line)}.aux-body{overflow:visible}.sheet{height:auto;width:min(100%,360px)}}
+
+dialog{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--panel);color:var(--ink);width:min(360px,calc(100vw - 32px))}
+dialog::backdrop{background:var(--scrim)}
+dialog h3{margin:0 0 8px;font-size:14px}
+dialog p{margin:0 0 12px;font-size:13px;white-space:pre-line}
+dialog .row{display:flex;justify-content:flex-end;gap:6px;margin-top:12px}
+
+@media (max-width:760px){html,body{height:auto}.main{grid-template-columns:1fr}.aux{border-right:0;border-bottom:1px solid var(--line)}.aux-body{overflow:visible}.sheet-wrap{min-height:360px}.corner span{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
-<p class="note">화면 설계 시안입니다. 계산과 배치는 설계 문서 규칙대로 동작하지만, 실제 PDF는 만들지 않습니다. 화면 색은 단순 변환한 참고색입니다.</p>
+<p class="note">화면 설계 시안입니다. 계산과 배치는 설계 문서 규칙대로 동작하지만 실제 PDF·매니페스트는 만들지 않습니다. "작업 열기"는 앱이 만든 매니페스트 JSON을 실제로 읽습니다. 화면 색은 단순 변환한 참고색이고, 화면 문구는 한국어만 보입니다.</p>
 
 <div class="app">
-  <div class="titlebar"><h1>Color Patch Maker</h1><span>305×505mm · DeviceCMYK</span></div>
+  <div class="menubar">
+    <div class="menus">
+      <div class="menu">
+        <button id="menu-file" aria-haspopup="true" aria-expanded="false">파일</button>
+        <ul id="menu-file-list" role="menu" hidden>
+          <li><button role="menuitem" id="act-open">작업 열기… <kbd>Ctrl+O</kbd></button></li>
+        </ul>
+      </div>
+    </div>
+    <div class="corner">
+      <span id="paper-info">305×505mm · DeviceCMYK</span>
+      <select id="language" aria-label="화면 언어"><option>자동(로케일)</option><option>한국어</option><option>English</option></select>
+    </div>
+    <input type="file" id="open-file" accept=".json,application/json" hidden>
+  </div>
+
   <div class="main">
     <div class="aux" aria-label="설정과 출력">
       <div class="modebar">
@@ -131,32 +180,44 @@ details .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px
 
         <details class="card" id="layout">
           <summary>레이아웃 <small id="layout-sum"></small></summary>
-          <div class="grid">
-            <div class="field"><label for="pw">용지 가로 mm</label><input id="pw" value="305"></div>
-            <div class="field"><label for="ph">용지 세로 mm</label><input id="ph" value="505"></div>
-            <div class="field"><label for="margin">여백 mm (사방)</label><input id="margin" value="20"></div>
-            <div class="field"><label for="gap">패치 간격 mm</label><input id="gap" value="3"></div>
-            <div class="field"><label for="size">패치 크기 mm</label><input id="size" value="auto" placeholder="auto"></div>
+          <div class="layout-body">
+            <div class="tpl">
+              <select id="template" aria-label="템플릿"></select>
+              <button class="btn" id="tpl-save" type="button">템플릿 저장</button>
+              <button class="btn" id="tpl-delete" type="button">템플릿 삭제</button>
+              <button class="btn" id="tpl-reset" type="button">기본값으로 되돌리기</button>
+            </div>
+            <div class="layout-grid">
+              <div class="field"><label for="pw">용지 가로 mm</label><input id="pw" value="305"></div>
+              <div class="field"><label for="ph">용지 세로 mm</label><input id="ph" value="505"></div>
+              <div class="field"><label for="margin">여백 mm (사방)</label><input id="margin" value="20"></div>
+              <div class="field"><label for="gap">패치 간격 mm</label><input id="gap" value="3"></div>
+              <div class="field"><label for="size">패치 크기 mm</label><input id="size" value="auto" placeholder="auto"></div>
+            </div>
+            <label class="check"><input type="checkbox" id="labels" checked> 패치 라벨 표시</label>
+            <div class="err" id="err-layout"></div>
           </div>
-          <div class="err" id="err-layout"></div>
         </details>
 
         <section class="card"><h2>선택한 패치</h2><div class="picked" id="picked"></div></section>
-        <section class="card"><h2>알림</h2><div id="warns" style="display:flex;flex-direction:column;gap:6px"></div></section>
+        <section class="card"><h2>알림</h2><div class="notices" id="notices" role="status"></div></section>
       </div>
 
       <div class="aux-foot">
         <div class="stats"><div><b id="st-n" class="num">–</b><span>패치</span></div><div><b id="st-p" class="num">–</b><span>PDF</span></div><div><b id="st-s" class="num">–</b><span>패치 mm</span></div></div>
-        <span id="summary" hidden></span>
         <div class="folder"><input id="folder" value="D:\charts" aria-label="저장 폴더"><button class="btn" type="button">찾기</button></div>
+        <div class="name"><input id="filename" aria-label="파일 이름 (비우면 자동 이름)"><span>.pdf</span></div>
+        <div class="err" id="err-name"></div>
         <div class="fname" id="fname"></div>
-        <button class="primary" id="make">PDF 만들기</button>
-        <div class="done" id="done" role="status"></div>
+        <div class="actions">
+          <button class="primary" id="make">PDF 만들기</button>
+          <button class="btn" id="open-folder" disabled>폴더 열기</button>
+        </div>
       </div>
     </div>
 
     <section class="preview" aria-label="미리보기">
-      <div class="sheet-wrap"><div class="sheet" id="sheet"></div></div>
+      <div class="sheet-wrap" id="sheet-wrap"><div class="sheet" id="sheet"></div></div>
       <div class="pager">
         <button id="prev" aria-label="이전 장">◀</button>
         <span id="pageinfo" class="num"></span>
@@ -167,154 +228,327 @@ details .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px
   </div>
 </div>
 
+<dialog id="dlg-confirm">
+  <h3 id="confirm-title"></h3>
+  <p id="confirm-text"></p>
+  <div class="row"><button class="btn" id="confirm-no">취소</button><button class="btn" id="confirm-yes">확인</button></div>
+</dialog>
+<dialog id="dlg-name">
+  <h3>템플릿 저장</h3>
+  <p>현재 레이아웃 값을 이 이름으로 저장합니다.</p>
+  <input id="tpl-name" aria-label="템플릿 이름">
+  <div class="err" id="err-tpl-name"></div>
+  <div class="row"><button class="btn" id="name-no">취소</button><button class="btn" id="name-yes">저장</button></div>
+</dialog>
+
 <script>
-const CH="CMYK";
-const state={mode:"grid",base:[40,70,20,0],from:[40,70,20,0],to:[30,75,30,5],page:0,sel:null,made:{}};
+const CH="CMYK", MM=25.4/72, MIN_PT=4.5, LABEL_SPACE=6, MIN_PATCH=5;
+const BUILTIN={default:{name:"기본",v:{paper:[305,505],margin:20,gap:3,patch_size:null,labels:true}},
+               card:{name:"카드",v:{paper:[85.6,54],margin:2,gap:1,patch_size:18,labels:true}}};
+const CUSTOM="사용자 설정";
+const RESERVED=new Set(["기본","카드","Default","Card","default","card","사용자 설정","Custom"]);
+const state={mode:"grid",page:0,sel:null,made:{},extra:[],done:null};
 const $=id=>document.getElementById(id);
 
-// CMYK input rows
+/* Per-viewer user templates (mockup only; the app keeps them in its settings) */
+function loadUserTemplates(){try{return JSON.parse(localStorage.getItem("cpm-mockup-templates")||"{}")}catch{return {}}}
+function saveUserTemplates(t){try{localStorage.setItem("cpm-mockup-templates",JSON.stringify(t))}catch{}}
+let userTemplates=loadUserTemplates();
+
 document.querySelectorAll(".cmyk").forEach(box=>{
-  const set=box.dataset.set;
+  const set=box.dataset.set, init={base:[40,70,20,0],from:[40,70,20,0],to:[30,75,30,5]}[set];
   CH.split("").forEach((c,i)=>{
     const l=document.createElement("label");
-    l.innerHTML=`${c}<input id="${set}-${c}" inputmode="numeric" value="${state[set][i]}" aria-label="${set} ${c}">`;
+    l.innerHTML=`${c}<input id="${set}-${c}" inputmode="numeric" value="${init[i]}" aria-label="${set} ${c}">`;
     box.appendChild(l);
   });
 });
 
-function intField(el,min,max){ // integer only; "40.0" rejected
-  const s=el.value.trim();
-  const ok=/^\d+$/.test(s)&&+s>=min&&(max==null||+s<=max);
-  el.setAttribute("aria-invalid",ok?"false":"true");
-  return ok?+s:null;
-}
-function numField(el,min){const v=Number(el.value);const ok=el.value.trim()!==""&&isFinite(v)&&v>=min;el.setAttribute("aria-invalid",ok?"false":"true");return ok?v:null;}
+/* ---------- validation (integers only: "40.0" and "40.5" are rejected) ---------- */
+function intText(s,min,max){s=String(s).trim();return /^[+-]?\d+$/.test(s)&&+s>=min&&(max==null||+s<=max)?+s:null}
+function numText(s,min){s=String(s).trim();const v=Number(s);return s!==""&&isFinite(v)&&v>=min?v:null}
+function mark(el,ok){el.setAttribute("aria-invalid",ok?"false":"true")}
+function intField(el,min,max){const v=intText(el.value,min,max);mark(el,v!==null);return v}
 function readCMYK(set){
-  const vals=CH.split("").map(c=>intField($(`${set}-${c}`),0,100));
-  $(`err-${set}`).textContent=vals.includes(null)?"0~100 사이 정수만 입력하세요. 인쇄기는 정수값만 출력합니다.":"";
-  return vals.includes(null)?null:vals;
+  const v=CH.split("").map(c=>intField($(`${set}-${c}`),0,100));
+  $(`err-${set}`).textContent=v.includes(null)?"0~100 사이 정수만 입력하세요. 인쇄기는 정수값만 출력합니다.":"";
+  return v.includes(null)?null:v;
 }
-function toRGB([c,m,y,k]){const f=v=>Math.round(255*(1-v/100)*(1-k/100));return `rgb(${f(c)},${f(m)},${f(y)})`;}
-const roundHalfUp=(s,d,i,n)=>Math.floor((2*(s*(n-1)+d*i)+(n-1))/(2*(n-1))); // exact integer arithmetic
+function readLayout(){
+  const pw=numText($("pw").value,0),ph=numText($("ph").value,0),mg=numText($("margin").value,0),gp=numText($("gap").value,0);
+  [["pw",pw],["ph",ph],["margin",mg],["gap",gp]].forEach(([id,v])=>mark($(id),v!==null));
+  const raw=$("size").value.trim().toLowerCase();
+  const size=raw==="auto"?null:numText(raw,MIN_PATCH); mark($("size"),raw==="auto"||size!==null);
+  const bad=[pw,ph,mg,gp].includes(null)||(raw!=="auto"&&size===null);
+  $("err-layout").textContent=bad?`용지·여백·간격은 0 이상, 패치 크기는 ${MIN_PATCH}mm 이상 또는 auto로 입력하세요.`:"";
+  return bad?null:{paper:[pw,ph],margin:mg,gap:gp,patch_size:size,labels:$("labels").checked};
+}
+function colorName(v){return v.map((x,i)=>CH[i]+x).join("_")}
 
-function layoutCfg(){
-  const pw=numField($("pw"),50),ph=numField($("ph"),50),mg=numField($("margin"),0),gp=numField($("gap"),0);
-  const sraw=$("size").value.trim().toLowerCase();
-  let size="auto";
-  if(sraw!=="auto"&&sraw!==""){size=numField($("size"),5);} else $("size").setAttribute("aria-invalid","false");
-  const bad=[pw,ph,mg,gp,size].includes(null);
-  $("err-layout").textContent=bad?"용지·여백·간격은 0 이상, 패치 크기는 5mm 이상 또는 auto로 입력하세요.":"";
-  $("layout-sum").textContent=bad?"":`${pw}×${ph} · 여백 ${mg} · ${size==="auto"?"자동":size+"mm"}`;
-  return bad?null:{pw,ph,mg,gp,size,hdr:15,lab:6};
-}
+/* Label width uses Helvetica metrics (Arial fallback) at 7pt; engine shrinks to fit, minimum 4.5pt */
+const ctx=document.createElement("canvas").getContext("2d");
+function labelPt(text,sizeMm){ctx.font="7px Helvetica, Arial, sans-serif";const w=ctx.measureText(text).width*MM;return Math.min(7,7*sizeMm/w)}
 
-// Build the full logical grid: cells[r][c] with r=0 at the top of the printed sheet
-function buildGrid(){
-  const b=readCMYK("base"),step=intField($("step"),1),cols=intField($("cols"),1,99),rows=intField($("rows"),1,99);
-  $("err-grid").textContent=(step==null?"간격은 1 이상 정수입니다. ":"")+((cols==null||rows==null)?"칸 수는 1 이상 정수입니다.":"");
-  if(!b||step==null||cols==null||rows==null)return null;
-  const [cx,cy]=[CH.indexOf($("channels").value[0]),CH.indexOf($("channels").value[1])];
-  const rc=Math.floor((cols-1)/2), rr=Math.floor((rows-1)/2); // even: left / top of centre
-  const cells=[];let clamped=0;
-  for(let r=0;r<rows;r++){for(let c=0;c<cols;c++){
-    const v=b.slice(); v[cx]+= (c-rc)*step; v[cy]+= (rr-r)*step; // values grow right and up
-    let cl=false; for(let i=0;i<4;i++){if(v[i]<0){v[i]=0;cl=true}if(v[i]>100){v[i]=100;cl=true}}
-    if(cl)clamped++;
-    cells.push({r,c,id:`R${rows-r}C${c+1}`,v,ref:r===rr&&c===rc,clamped:cl});
-  }}
-  return {cells,cols,rows,clamped,name:`C${b[0]}_M${b[1]}_Y${b[2]}_K${b[3]}_${$("channels").value}_s${step}`,
-          head:`두 채널 격자 · 기준 C${b[0]} M${b[1]} Y${b[2]} K${b[3]} · ${$("channels").value} · 간격 ${step}%p`};
-}
-function buildRamp(){
-  const f=readCMYK("from"),t=readCMYK("to"),n=intField($("count"),2,500);
-  const craw=$("rcols").value.trim().toLowerCase(), autoCols=craw===""||craw==="auto";
-  let cols=7;
-  if(autoCols){$("rcols").setAttribute("aria-invalid","false");
-    const L0=layoutCfg(); if(L0&&L0.size!=="auto")cols=Math.max(1,Math.floor((L0.pw-2*L0.mg+L0.gp)/(L0.size+L0.gp)));}
-  else cols=intField($("rcols"),1,99);
-  let msg=(n==null?"패치 수는 2 이상 정수입니다. ":"")+(cols==null?"가로 칸 수는 1 이상 정수입니다.":"");
-  if(f&&t&&f.every((x,i)=>x===t[i]))msg+="시작과 끝이 같습니다.";
-  $("err-ramp").textContent=msg;
-  if(!f||!t||n==null||cols==null||msg)return null;
-  const cells=[];
-  for(let i=0;i<n;i++){
-    const v=f.map((s,k)=>roundHalfUp(s,t[k]-s,i,n));
-    cells.push({r:Math.floor(i/cols),c:i%cols,id:String(i+1).padStart(2,"0"),v,start:i===0,end:i===n-1});
+/* ---------- layout: same rules as engine layout() ---------- */
+function buildDoc(){
+  const L=readLayout(); let patches,cols,rows,stem,settings,clamped=0,err="";
+  if(state.mode==="grid"){
+    const b=readCMYK("base"),step=intField($("step"),1),c=intField($("cols"),1),r=intField($("rows"),1);
+    $("err-grid").textContent=(step===null?"간격은 1 이상 정수입니다. ":"")+((c===null||r===null)?"칸 수는 1 이상 정수입니다.":"");
+    if(!b||step===null||c===null||r===null||!L)return null;
+    const ch=$("channels").value, cx=CH.indexOf(ch[0]), cy=CH.indexOf(ch[1]);
+    const rc=Math.floor((c-1)/2), rr=Math.floor((r-1)/2); cols=c; rows=r; patches=[];
+    for(let i=0;i<r;i++)for(let j=0;j<c;j++){
+      const raw=b.slice(); raw[cx]+=(j-rc)*step; raw[cy]+=(rr-i)*step;
+      const v=raw.map(x=>Math.min(100,Math.max(0,x))), cl=v.some((x,k)=>x!==raw[k]); if(cl)clamped++;
+      patches.push({id:`R${r-i}C${j+1}`,cmyk:v,clamped:cl,reference:i===rr&&j===rc,endpoint:""});
+    }
+    settings={mode:"grid",cmyk:b,channels:ch,step,cols:c,rows:r};
+    stem=`${colorName(b)}_${ch}_s${step}`;
+  }else{
+    const f=readCMYK("from"),t=readCMYK("to"),n=intField($("count"),2);
+    const craw=$("rcols").value.trim().toLowerCase(), auto=craw==="auto";
+    let c=auto?null:intField($("rcols"),1); if(auto)mark($("rcols"),true);
+    let msg=(n===null?"패치 수는 2 이상 정수입니다. ":"")+(!auto&&c===null?"가로 칸 수는 1 이상 정수 또는 auto입니다. ":"");
+    if(f&&t&&f.every((x,i)=>x===t[i]))msg+="시작과 끝이 네 채널 모두 같습니다.";
+    $("err-ramp").textContent=msg;
+    if(!f||!t||n===null||(!auto&&c===null)||msg||!L)return null;
+    const w=L.paper[0]-2*L.margin;
+    cols=auto?(L.patch_size===null?7:Math.floor((w+L.gap+1e-9)/(L.patch_size+L.gap))):c;
+    if(cols<1)return {error:"패치 한 개도 용지에 들어가지 않습니다. 패치 크기를 줄이세요."};
+    rows=Math.ceil(n/cols); patches=[];
+    for(let i=0;i<n;i++)patches.push({id:String(i+1).padStart(2,"0"),
+      cmyk:f.map((a,k)=>Math.floor((2*(a*(n-1)+(t[k]-a)*i)+(n-1))/(2*(n-1)))),endpoint:i===0?"start":i===n-1?"end":""});
+    settings={mode:"ramp",start:f,end:t,count:n,cols};
+    stem=`${colorName(f)}_to_${colorName(t)}_n${n}`;
   }
-  return {cells,cols,rows:Math.ceil(n/cols),clamped:0,ramp:true,
-    name:`C${f[0]}_M${f[1]}_Y${f[2]}_K${f[3]}_to_C${t[0]}_M${t[1]}_Y${t[2]}_K${t[3]}_n${n}`,
-    head:`시작·끝 보간 · C${f[0]} M${f[1]} Y${f[2]} K${f[3]} → C${t[0]} M${t[1]} Y${t[2]} K${t[3]} · ${n}개`};
-}
-
-// Paginate: auto size fits one sheet; fixed size splits (grid: top-left blocks, ramp: whole rows)
-function paginate(g,L){
-  const uw=L.pw-2*L.mg, uh=L.ph-2*L.mg-L.hdr;
-  if(L.size==="auto"){
-    const s=Math.min((uw-(g.cols-1)*L.gp)/g.cols,(uh-(g.rows-1)*(L.gp+L.lab))/g.rows-L.lab);
-    if(s<5)return {error:"자동 크기로는 패치가 5mm보다 작아집니다. 패치 크기를 mm로 지정하세요."};
-    return {size:s,pages:[{c0:0,c1:g.cols,r0:0,r1:g.rows}]};
-  }
-  const s=L.size, fc=Math.floor((uw+L.gp)/(s+L.gp)), fr=Math.floor((uh+L.gp)/(s+L.lab+L.gp));
-  if(fc<1||fr<1)return {error:"패치 한 개도 용지에 들어가지 않습니다. 크기를 줄이세요."};
-  if(g.ramp&&g.cols>fc)return {error:`이 크기에서는 한 줄에 최대 ${fc}칸까지 들어갑니다.`};
+  const lab=L.labels?LABEL_SPACE:0, W=L.paper[0]-2*L.margin, H=L.paper[1]-2*L.margin;
+  if(W<=0||H<=lab)return {error:"여백을 빼면 용지에 남는 공간이 없습니다. 용지를 키우거나 여백을 줄이세요."};
+  let size=L.patch_size; const auto=size===null;
+  if(auto){size=Math.min((W-(cols-1)*L.gap)/cols,(H-(rows-1)*L.gap)/rows-lab);
+    if(size<MIN_PATCH)return {error:`자동 크기로는 패치가 ${MIN_PATCH}mm보다 작아집니다. 패치 크기를 mm로 지정하세요.`};}
+  const capX=auto?cols:Math.floor((W+L.gap+1e-9)/(size+L.gap)), capY=auto?rows:Math.floor((H+L.gap+1e-9)/(size+lab+L.gap));
+  if(Math.min(capX,capY)<1)return {error:"패치 한 개도 용지에 들어가지 않습니다. 패치 크기를 줄이세요."};
+  if(settings.mode==="ramp"&&cols>capX)return {error:`이 크기에서는 한 줄에 최대 ${capX}칸까지 들어갑니다.`};
   const pages=[];
-  for(let r0=0;r0<g.rows;r0+=fr)for(let c0=0;c0<g.cols;c0+=(g.ramp?g.cols:fc))
-    pages.push({c0,c1:Math.min(g.cols,c0+(g.ramp?g.cols:fc)),r0,r1:Math.min(g.rows,r0+fr)});
-  return {size:s,pages};
+  for(let top=0;top<rows;top+=capY)for(let left=0;left<cols;left+=capX){
+    const page=[];
+    for(let r=top;r<Math.min(rows,top+capY);r++)for(let c=left;c<Math.min(cols,left+capX);c++){
+      const idx=r*cols+c; if(idx>=patches.length)continue;
+      const p={...patches[idx]}, x=L.margin+(c-left)*(size+L.gap), yTop=L.margin+(r-top)*(size+lab+L.gap);
+      p.rect_mm=[x,L.paper[1]-yTop-size,size,size]; /* PDF convention: bottom-left origin */
+      p.top_mm=yTop;
+      if(L.labels){
+        p.label=colorName(p.cmyk).replaceAll("_"," ")+(p.reference?" *":p.endpoint==="start"?" >":p.endpoint==="end"?" <":"");
+        p.font=labelPt(p.label,size);
+        if(p.font<MIN_PT)return {error:`라벨 글자가 ${MIN_PT}pt보다 작아집니다. 패치 크기를 키우거나 칸 수를 줄이세요.`};
+      }
+      page.push(p);
+    }
+    pages.push({number:pages.length+1,patches:page});
+  }
+  return {settings:{...settings,...L},stem,size,pages,clamped,total:patches.length,L};
 }
 
-function render(){
-  const g=state.mode==="grid"?buildGrid():buildRamp();
-  const L=layoutCfg();
-  const sheet=$("sheet"); sheet.innerHTML=""; sheet.style.aspectRatio=L?`${L.pw}/${L.ph}`:"305/505";
-  const warns=$("warns"); warns.innerHTML=""; ["st-n","st-p","st-s"].forEach(i=>$(i).textContent="–");
-  $("make").disabled=true; $("picked").innerHTML='<span class="screen-note">미리보기에서 패치를 누르면 값이 여기에 표시됩니다.</span>';
-  if(!g||!L){$("pageinfo").textContent="";$("summary").textContent="입력값을 확인하세요";$("fname").textContent="";return;}
-  const P=paginate(g,L);
-  if(P.error){warns.innerHTML=`<div class="warn">${P.error}</div>`;$("pageinfo").textContent="";$("summary").textContent="";$("fname").textContent="";return;}
-  state.page=Math.min(state.page,P.pages.length-1);
-  const pg=P.pages[state.page];
-  const k=sheet.clientWidth/L.pw; // px per mm
-  const hdr=document.createElement("div"); hdr.className="hdr";
-  hdr.style.left=L.mg*k+"px"; hdr.style.top=(L.mg*k)+"px"; hdr.style.right=L.mg*k+"px";
-  hdr.style.fontSize=Math.max(6,3.2*k)+"px";
-  hdr.textContent=`${g.head} · 장 ${state.page+1}/${P.pages.length}`;
-  sheet.appendChild(hdr);
-  g.cells.filter(x=>x.r>=pg.r0&&x.r<pg.r1&&x.c>=pg.c0&&x.c<pg.c1).forEach(x=>{
-    const b=document.createElement("button"); b.className="patch"+(x.ref||x.start||x.end?" ref":"")+(state.sel===x.id?" sel":"");
-    const left=L.mg+(x.c-pg.c0)*(P.size+L.gp), top=L.mg+L.hdr+(x.r-pg.r0)*(P.size+L.lab+L.gp);
-    Object.assign(b.style,{left:left*k+"px",top:top*k+"px",width:P.size*k+"px",height:P.size*k+"px",background:toRGB(x.v)});
-    const lbl=`${x.id} C${x.v[0]} M${x.v[1]} Y${x.v[2]} K${x.v[3]}${x.ref?" *":""}${x.start?" 시작":""}${x.end?" 끝":""}`;
-    b.setAttribute("aria-label",lbl); b.innerHTML=`<span class="lb" style="font-size:${Math.max(4,1.8*k)}px">${lbl}</span>`;
-    b.onclick=()=>{state.sel=x.id;render();showPicked(x,g);};
-    sheet.appendChild(b);
-    if(state.sel===x.id)showPicked(x,g);
-  });
-  $("pageinfo").textContent=`장 ${state.page+1} / ${P.pages.length}`;
-  $("prev").disabled=state.page===0; $("next").disabled=state.page>=P.pages.length-1;
-  $("st-n").textContent=g.cells.length; $("st-p").textContent=P.pages.length; $("st-s").textContent=P.size.toFixed(1);
-  if(g.clamped)warns.innerHTML+=`<div class="warn">${g.clamped}개 패치가 0/100%로 고정되었습니다. 같은 값의 패치도 그대로 출력합니다.</div>`;
-  if(P.pages.length>1)warns.innerHTML+=`<div class="warn">한 장에 다 들어가지 않아 단일 페이지 PDF ${P.pages.length}개로 나눠 만듭니다.</div>`;
-  const v=state.made[g.name]||0, suf=v?`_v${v+1}`:"";
-  $("fname").textContent=P.pages.length>1?`${g.name}${suf}_01.pdf … _${String(P.pages.length).padStart(2,"0")}.pdf`:`${g.name}${suf}.pdf`;
-  if(!warns.innerHTML)warns.innerHTML='<span class="screen-note">없음</span>';
-  $("make").disabled=false;
-  $("make").onclick=()=>{state.made[g.name]=v+1;$("done").textContent=`예시: ${$("fname").textContent} 생성, 역검사 통과 (시안이라 실제 파일은 만들지 않음)`;render();};
+/* ---------- file name (5.1) ---------- */
+function readName(){
+  let s=$("filename").value; const el=$("filename");
+  if(s==="" ){mark(el,true);$("err-name").textContent="";return {ok:true,base:null}}
+  s=s.replace(/\.pdf$/i,"");
+  let e="";
+  if(/[\\/:*?"<>|\x00-\x1f]/.test(s))e='파일 이름에 \\ / : * ? " < > | 는 쓸 수 없습니다.';
+  else if(s!==s.trim())e="파일 이름 앞뒤에 공백을 둘 수 없습니다.";
+  else if(s.endsWith("."))e="파일 이름은 점으로 끝날 수 없습니다.";
+  else if(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i.test(s))e="Windows 예약 이름이라 쓸 수 없습니다.";
+  else if(s.length>100)e="파일 이름은 100자까지 쓸 수 있습니다.";
+  else if(s==="")e="파일 이름을 입력하거나 칸을 비우세요.";
+  mark(el,!e); $("err-name").textContent=e;
+  return e?{ok:false}:{ok:true,base:s};
 }
-function showPicked(x,g){
-  const v=x.v, t=`C${v[0]} M${v[1]} Y${v[2]} K${v[3]}`;
+
+/* ---------- templates (3.4) ---------- */
+function sameLayout(a,b){return a&&b&&a.paper[0]===b.paper[0]&&a.paper[1]===b.paper[1]&&a.margin===b.margin&&a.gap===b.gap&&a.patch_size===b.patch_size&&a.labels===b.labels}
+function fillLayout(v){
+  const f=x=>x===null?"auto":String(x);
+  $("pw").value=f(v.paper[0]);$("ph").value=f(v.paper[1]);$("margin").value=f(v.margin);$("gap").value=f(v.gap);$("size").value=f(v.patch_size);
+  $("labels").checked=v.labels!==false;
+}
+function refreshTemplates(L){
+  const sel=$("template"), opts=[...Object.values(BUILTIN).map(t=>t.name),...Object.keys(userTemplates)];
+  let cur=CUSTOM;
+  for(const t of Object.values(BUILTIN))if(sameLayout(L,t.v)){cur=t.name;break}
+  if(cur===CUSTOM)for(const [n,v] of Object.entries(userTemplates))if(sameLayout(L,v)){cur=n;break}
+  sel.innerHTML=(cur===CUSTOM?`<option>${CUSTOM}</option>`:"")+opts.map(o=>`<option>${o.replace(/</g,"&lt;")}</option>`).join("");
+  sel.value=cur;
+  $("tpl-delete").disabled=!(cur in userTemplates);
+  $("tpl-save").disabled=!L;
+}
+$("template").onchange=()=>{
+  const n=$("template").value, b=Object.values(BUILTIN).find(t=>t.name===n);
+  if(b)fillLayout(b.v);else if(userTemplates[n])fillLayout(userTemplates[n]);
+  changed();
+};
+$("tpl-reset").onclick=()=>{fillLayout(BUILTIN.default.v);changed()};
+$("tpl-delete").onclick=async()=>{
+  const n=$("template").value;
+  if(await confirmBox("템플릿 삭제",`"${n}" 템플릿을 삭제할까요?`)){delete userTemplates[n];saveUserTemplates(userTemplates);render()}
+};
+$("tpl-save").onclick=()=>{$("tpl-name").value="";$("err-tpl-name").textContent="";$("dlg-name").showModal()};
+$("name-no").onclick=()=>$("dlg-name").close();
+$("name-yes").onclick=async()=>{
+  const n=$("tpl-name").value.trim(), L=readLayout();
+  if(!n){$("err-tpl-name").textContent="이름을 입력하세요.";return}
+  if(RESERVED.has(n)){$("err-tpl-name").textContent="기본 제공 템플릿·상태 표시 이름은 쓸 수 없습니다.";return}
+  if(!L){$("err-tpl-name").textContent="오류가 있는 레이아웃 값은 저장할 수 없습니다.";return}
+  $("dlg-name").close();
+  if(userTemplates[n]&&!await confirmBox("템플릿 덮어쓰기",`"${n}" 템플릿이 이미 있습니다. 덮어쓸까요?`))return;
+  userTemplates[n]=L;saveUserTemplates(userTemplates);render();
+};
+
+/* ---------- dialogs ---------- */
+function confirmBox(title,text){
+  return new Promise(res=>{
+    $("confirm-title").textContent=title;$("confirm-text").textContent=text;
+    const d=$("dlg-confirm");
+    $("confirm-yes").onclick=()=>{d.close();res(true)}; $("confirm-no").onclick=()=>{d.close();res(false)};
+    d.oncancel=()=>res(false); d.showModal(); $("confirm-no").focus();
+  });
+}
+
+/* ---------- render ---------- */
+let doc=null;
+function toRGB([c,m,y,k]){const f=v=>Math.round(255*(1-v/100)*(1-k/100));return `rgb(${f(c)},${f(m)},${f(y)})`}
+function render(){
+  doc=buildDoc();
+  const L=readLayout(), sheet=$("sheet"), notes=[];
+  refreshTemplates(L);
+  $("layout-sum").textContent=L?`${L.paper[0]}×${L.paper[1]} · 여백 ${L.margin} · ${L.patch_size===null?"자동":L.patch_size+"mm"}${L.labels?"":" · 라벨 없음"}`:"–";
+  $("paper-info").textContent=L?`${L.paper[0]}×${L.paper[1]}mm · DeviceCMYK`:"–";
+  sheet.innerHTML=""; ["st-n","st-p","st-s"].forEach(i=>$(i).textContent="–");
+  const nm=readName();
+  if(!doc||doc.error){
+    if(doc&&doc.error)notes.push(["bad",doc.error]); else notes.push(["bad","입력값을 확인하세요."]);
+    $("fname").textContent="";$("filename").placeholder="";$("pageinfo").textContent="";
+    $("prev").disabled=$("next").disabled=true;$("make").disabled=true;showNotices(notes);showPicked(null);sizeSheet(L);return;
+  }
+  state.page=Math.min(state.page,doc.pages.length-1);
+  const pg=doc.pages[state.page], [pw,ph]=doc.L.paper, k=sizeSheet(doc.L);
+  pg.patches.forEach(p=>{
+    const b=document.createElement("button"), [x,,s]=p.rect_mm;
+    b.className="patch"+(p.reference||p.endpoint?" ref":"")+(state.sel===p.id?" sel":"");
+    Object.assign(b.style,{left:x*k+"px",top:p.top_mm*k+"px",width:s*k+"px",height:s*k+"px",background:toRGB(p.cmyk)});
+    b.setAttribute("aria-label",`${p.id} ${colorName(p.cmyk).replaceAll("_"," ")}`);
+    b.onclick=()=>{state.sel=p.id;render()};
+    sheet.appendChild(b);
+    if(p.label){ /* baseline 3mm below the patch, as in the PDF */
+      const l=document.createElement("span"), fmm=p.font*MM;
+      l.className="lb"; l.textContent=p.label;
+      Object.assign(l.style,{left:x*k+"px",top:(p.top_mm+s+3-fmm*.75)*k+"px",fontSize:fmm*k+"px"});
+      sheet.appendChild(l);
+    }
+  });
+  $("pageinfo").textContent=`장 ${state.page+1} / ${doc.pages.length}`;
+  $("prev").disabled=state.page===0;$("next").disabled=state.page>=doc.pages.length-1;
+  $("st-n").textContent=doc.total;$("st-p").textContent=doc.pages.length;$("st-s").textContent=doc.size.toFixed(1);
+  if(doc.clamped)notes.push(["warn",`${doc.clamped}개 패치가 0/100%로 고정되었습니다. 같은 값의 패치도 그대로 출력합니다.`]);
+  if(doc.pages.length>1)notes.push(["warn",`한 장에 다 들어가지 않아 단일 페이지 PDF ${doc.pages.length}개로 나눠 만듭니다.`]);
+  notes.push(...state.extra);
+  if(state.done)notes.push(["ok",state.done]);
+  showNotices(notes);
+  $("filename").placeholder=doc.stem;
+  const base=nm.ok?(nm.base||doc.stem):null;
+  if(base){
+    const v=state.made[base]||0, b=base+(v?`_v${v+1}`:"");
+    $("fname").textContent=doc.pages.length>1?`${b}_01.pdf … ${b}_${String(doc.pages.length).padStart(2,"0")}.pdf`:`${b}.pdf`;
+  }else $("fname").textContent="";
+  $("make").disabled=!nm.ok;
+  $("make").onclick=()=>{
+    const v=state.made[base]||0; state.made[base]=v+1;
+    state.done=`생성(시안이라 실제 파일 없음): ${$("fname").textContent}\n역검사 통과`;
+    $("open-folder").disabled=false; render();
+  };
+  showPicked(pg.patches.find(p=>p.id===state.sel)||null);
+}
+function sizeSheet(L){
+  const wrap=$("sheet-wrap"), sheet=$("sheet"), [pw,ph]=L?L.paper:[305,505];
+  const W=wrap.clientWidth, H=wrap.clientHeight||400, k=Math.min(W/pw,H/ph);
+  sheet.style.width=pw*k+"px"; sheet.style.height=ph*k+"px"; return k;
+}
+function showNotices(list){
+  $("notices").innerHTML=list.length?list.map(([c,t])=>`<div class="${c}"></div>`).join(""):'<span class="screen-note">없음</span>';
+  [...$("notices").children].forEach((el,i)=>{if(list[i])el.textContent=list[i][1]});
+}
+function showPicked(p){
+  if(!p){$("picked").innerHTML='<span class="screen-note">미리보기에서 패치를 누르면 값이 여기에 표시됩니다.</span>';return}
+  const t=colorName(p.cmyk).replaceAll("_"," ");
   const acts=state.mode==="grid"?`<button class="btn" data-a="base">이 값을 기준으로</button>`
     :`<button class="btn" data-a="from">시작으로</button><button class="btn" data-a="to">끝으로</button>`;
-  $("picked").innerHTML=`<span class="chip" style="background:${toRGB(v)}"></span><code>${x.id} · ${t}</code><span class="acts">${acts}</span>`;
+  $("picked").innerHTML=`<span class="chip" style="background:${toRGB(p.cmyk)}"></span><code>${p.id} · ${t}</code><span class="acts">${acts}</span>`;
   $("picked").querySelectorAll("button").forEach(b=>b.onclick=()=>{
-    CH.split("").forEach((c,i)=>$(`${b.dataset.a}-${c}`).value=v[i]); state.sel=null; state.page=0; render();});
+    CH.split("").forEach((c,i)=>$(`${b.dataset.a}-${c}`).value=p.cmyk[i]); changed();});
 }
-function setMode(m){state.mode=m;state.page=0;state.sel=null;
+function changed(){state.page=0;state.sel=null;state.done=null;state.extra=[];$("open-folder").disabled=true;render()}
+function setMode(m){
+  state.mode=m;
   $("tab-grid").setAttribute("aria-selected",m==="grid");$("tab-ramp").setAttribute("aria-selected",m==="ramp");
-  $("panel-grid").hidden=m!=="grid";$("panel-ramp").hidden=m!=="ramp";$("done").textContent="";render();}
-$("tab-grid").onclick=()=>setMode("grid"); $("tab-ramp").onclick=()=>setMode("ramp");
-$("prev").onclick=()=>{state.page--;render()}; $("next").onclick=()=>{state.page++;render()};
-document.querySelectorAll("input,select").forEach(el=>el.addEventListener("input",()=>{state.page=0;state.sel=null;$("done").textContent="";render();}));
-addEventListener("resize",render);
+  $("panel-grid").hidden=m!=="grid";$("panel-ramp").hidden=m!=="ramp";
+}
+
+/* ---------- open work (5.2): read manifest, validate, confirm, apply ---------- */
+function parseManifest(text){
+  let m; try{m=JSON.parse(text)}catch{throw "JSON 파일을 읽을 수 없습니다."}
+  if(!m||![1,2,3].includes(m.schema_version))throw "이 앱이 만든 매니페스트가 아닙니다(schema_version).";
+  const s=m.settings; if(!s||!["grid","ramp"].includes(s.mode))throw "작업 방식 값이 없습니다.";
+  const need=s.mode==="grid"?["cmyk","channels","step","cols","rows"]:["start","end","count","cols"];
+  for(const k of [...need,"paper","margin","gap"])if(s[k]===undefined)throw `필요한 값(${k})이 없습니다.`;
+  const color=(v,n)=>{if(!Array.isArray(v)||v.length!==4||v.some(x=>!Number.isInteger(x)||x<0||x>100))throw `${n} 값은 0~100 정수 네 개여야 합니다.`;return v};
+  const int=(v,n,min)=>{if(!Number.isInteger(v)||v<min)throw `${n} 값은 ${min} 이상 정수여야 합니다.`;return v};
+  if(s.mode==="grid"){color(s.cmyk,"기준 CMYK");int(s.step,"간격",1);int(s.cols,"가로 칸 수",1);int(s.rows,"세로 칸 수",1);
+    if(!["CM","CY","CK","MY","MK","YK"].includes(s.channels))throw "변형 채널 값이 올바르지 않습니다.";}
+  else{color(s.start,"시작 CMYK");color(s.end,"끝 CMYK");int(s.count,"패치 수",2);int(s.cols,"가로 칸 수",1);}
+  const page=Number.isInteger(m.page)&&m.page>=1?m.page:1;
+  return {m,s,page,labels:s.labels!==false};
+}
+function applyManifest({m,s,page,labels}){
+  setMode(s.mode);
+  if(s.mode==="grid"){CH.split("").forEach((c,i)=>$(`base-${c}`).value=s.cmyk[i]);$("channels").value=s.channels;
+    $("step").value=s.step;$("cols").value=s.cols;$("rows").value=s.rows;}
+  else{CH.split("").forEach((c,i)=>{$(`from-${c}`).value=s.start[i];$(`to-${c}`).value=s.end[i]});$("count").value=s.count;$("rcols").value=s.cols;}
+  fillLayout({paper:s.paper,margin:s.margin,gap:s.gap,patch_size:s.patch_size??null,labels});
+  $("filename").value="";$("open-folder").disabled=true;
+  state.sel=null;state.done=null;state.extra=[["ok",`작업을 열었습니다: ${s.mode==="grid"?"두 채널 격자":"시작·끝 보간"}, 장 ${page}\n시안이라 PDF 역검사는 하지 않습니다.`]];
+  const d=buildDoc();
+  if(!d||d.error){state.extra.push(["bad",d&&d.error?d.error:"열린 값으로 레이아웃을 만들 수 없습니다."]);state.page=0;render();return}
+  state.page=Math.min(page,d.pages.length)-1;
+  const mine=d.pages[state.page].patches, theirs=Array.isArray(m.patches)?m.patches:[];
+  const same=mine.length===theirs.length&&mine.every((p,i)=>{const q=theirs[i];return q&&q.id===p.id&&
+    JSON.stringify(q.cmyk)===JSON.stringify(p.cmyk)&&Array.isArray(q.rect_mm)&&q.rect_mm.every((v,j)=>Math.abs(v-p.rect_mm[j])<.001)});
+  if(!same)state.extra.push(["warn","다시 계산한 배치가 매니페스트와 다릅니다. 값은 그대로 열었습니다."]);
+  render();
+}
+$("act-open").onclick=()=>{closeMenu();$("open-file").value="";$("open-file").click()};
+$("open-file").onchange=async()=>{
+  const f=$("open-file").files[0]; if(!f)return;
+  let parsed; try{parsed=parseManifest(await f.text())}
+  catch(e){state.extra=[["bad",`작업을 열 수 없습니다: ${e}`]];state.done=null;render();return}
+  if(await confirmBox("작업 열기",`현재 입력을 이 작업의 값으로 바꿉니다.\n${f.name}`))applyManifest(parsed);
+};
+
+/* ---------- menu, language, wiring ---------- */
+function closeMenu(){$("menu-file-list").hidden=true;$("menu-file").setAttribute("aria-expanded","false")}
+$("menu-file").onclick=e=>{e.stopPropagation();const open=$("menu-file-list").hidden;$("menu-file-list").hidden=!open;$("menu-file").setAttribute("aria-expanded",String(open));if(open)$("act-open").focus()};
+document.addEventListener("click",closeMenu);
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape")closeMenu();
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="o"){e.preventDefault();$("act-open").click()}
+});
+$("language").onchange=()=>{state.extra=[["warn","다시 시작하면 적용됩니다."]];render()};
+$("tab-grid").onclick=()=>{setMode("grid");changed()}; $("tab-ramp").onclick=()=>{setMode("ramp");changed()};
+$("prev").onclick=()=>{state.page--;state.sel=null;render()}; $("next").onclick=()=>{state.page++;state.sel=null;render()};
+document.querySelectorAll(".aux-body input,.aux-body select").forEach(el=>{
+  if(el.id!=="template")el.addEventListener(el.type==="checkbox"?"change":"input",changed);
+});
+$("filename").addEventListener("input",()=>{state.done=null;$("open-folder").disabled=true;render()});
+new ResizeObserver(()=>render()).observe($("sheet-wrap"));
 render();
 </script>
