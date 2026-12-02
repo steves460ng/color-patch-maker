@@ -1,11 +1,11 @@
+import hashlib
 import json
-import os
-import subprocess
-import sys
+from pathlib import Path
 
 import pikepdf
 import pytest
 from color_patch_maker.engine import layout
+from color_patch_maker.engine.messages import EngineError
 from color_patch_maker.engine.pdf import export, verify
 
 
@@ -99,38 +99,41 @@ def test_tampering(tmp_path, tamper):
 
 
 @pytest.mark.parametrize('arguments', [
-    ['grid','--cmyk','40.0','70','20','0'], ['grid','--cmyk','40.5','70','20','0'],
-    ['grid','--cmyk','101','70','20','0'], ['grid','--cmyk','-1','70','20','0'],
-    ['grid','--cmyk','40','70','20','0','--step','1.5'],
-    ['grid','--cmyk','40','70','20','0','--cols','0'],
-    ['grid','--cmyk','40','70','20','0','--channels','CC'],
-    ['grid','--cmyk','40','70','20','0','--margin','nan'],
-    ['grid','--cmyk','40','70','20','0','--patch-size','500'],
-    ['ramp','--from','0','0','0','0','--to','10','10','10','10','--count','1'],
-    ['ramp','--from','0','0','0','0','--to','0','0','0','0','--count','11'],
+    dict(mode='grid',cmyk=['40.0',70,20,0]), dict(mode='grid',cmyk=['40.5',70,20,0]),
+    dict(mode='grid',cmyk=[101,70,20,0]), dict(mode='grid',cmyk=[-1,70,20,0]),
+    dict(mode='grid',cmyk=[40,70,20,0],step='1.5'),
+    dict(mode='grid',cmyk=[40,70,20,0],cols=0),
+    dict(mode='grid',cmyk=[40,70,20,0],channels='CC'),
+    dict(mode='grid',cmyk=[40,70,20,0],margin='nan'),
+    dict(mode='grid',cmyk=[40,70,20,0],patch_size=500),
+    dict(mode='ramp',start=[0,0,0,0],end=[10,10,10,10],count=1),
+    dict(mode='ramp',start=[0,0,0,0],end=[0,0,0,0],count=11),
 ])
-def test_cli_invalid(tmp_path, arguments):
-    out = tmp_path/'output'
-    result = subprocess.run([sys.executable,'-m','color_patch_maker.cli',*arguments,'--out-dir',str(out)], capture_output=True)
-    assert result.returncode == 2 and result.stderr and not result.stdout
-    assert not out.exists()
+def test_invalid_input_no_output(arguments):
+    # Invalid inputs stop in layout(), before export() can create any file.
+    with pytest.raises(EngineError) as caught:
+        layout(**arguments)
+    assert caught.value.render('ko') and caught.value.render('en')
 
 
-@pytest.mark.parametrize('encoding', [None, 'cp949'])
-def test_cli_success(tmp_path, encoding):
-    # JSON bytes assume UTF-8; native redirected CLI output follows its locale.
-    # Exercise a Korean output path, including CP949 on non-Windows hosts.
+def test_export_korean_path_and_warning(tmp_path):
     tmp_path = tmp_path / '한글 경로'
-    env = os.environ.copy()
-    if encoding:
-        env['PYTHONIOENCODING'] = encoding
-    for arguments in [ ['grid','--cmyk','0','100','20','0'], ['ramp','--from','40','70','20','0','--to','30','75','30','5','--count','11'] ]:
-        result = subprocess.run([sys.executable,'-m','color_patch_maker.cli',*arguments,'--out-dir',str(tmp_path)],capture_output=True,text=True,encoding=encoding,env=env)
-        assert result.returncode == 0, result.stderr
-        files = json.loads(result.stdout)['files']
-        assert bool(result.stderr) == (arguments[0] == 'grid')
-        checked = subprocess.run([sys.executable,'-m','color_patch_maker.cli','verify',*files],capture_output=True,text=True,encoding=encoding,env=env)
-        assert checked.returncode == 0 and json.loads(checked.stdout)['verified']
+    for arguments in [dict(mode='grid',cmyk=[0,100,20,0]), dict(mode='ramp',start=[40,70,20,0],end=[30,75,30,5],count=11)]:
+        doc = layout(**arguments)
+        assert bool(doc['warnings']) == (arguments['mode'] == 'grid')
+        files = export(doc, tmp_path)
+        for pdf, manifest in zip(files[::2], files[1::2]):
+            assert verify(pdf, manifest)
+
+
+@pytest.mark.parametrize('case', json.loads((Path(__file__).parent/'fixtures/export_golden.json').read_text(encoding='utf-8')))
+def test_export_golden_manifests(case, tmp_path):
+    # Manifest content recorded before the command-line program was removed.
+    files = export(layout(**case['kwargs']), tmp_path)
+    assert {Path(f).name for f in files} == set(case['hashes'])
+    for file in tmp_path.glob('*.json'):
+        assert hashlib.sha256(file.read_text(encoding='utf-8').encode('utf-8')).hexdigest() == case['hashes'][file.name]
+        assert verify(file.with_suffix('.pdf'), file)
 
 
 def test_ramp_width_and_auto_minimum():
@@ -219,20 +222,20 @@ def test_label_boundary_and_pdf_font(tmp_path):
     assert sizes[-1] >= MIN_LABEL_PT
 
 
-@pytest.mark.parametrize('extra', [['--cols','15','--rows','15'],['--patch-size','10']])
-def test_unreadable_cli_no_output(tmp_path,extra):
-    out = tmp_path/'output'
-    result = subprocess.run([sys.executable,'-m','color_patch_maker.cli','grid','--cmyk','100','100','100','100',*extra,'--out-dir',str(out)],capture_output=True,text=True)
-    assert result.returncode == 2 and '4.5 pt' in result.stderr
-    assert not out.exists()
+@pytest.mark.parametrize('extra', [dict(cols=15,rows=15),dict(patch_size=10)])
+def test_unreadable_labels_rejected(extra):
+    with pytest.raises(EngineError) as caught:
+        layout('grid',cmyk=[100,100,100,100],**extra)
+    assert '4.5 pt' in caught.value.render('en')
 
 
-@pytest.mark.parametrize('option', ['--margin','--gap','--patch-size','--paper'])
-def test_invalid_mm_korean(tmp_path,option):
-    values = ['abc','505'] if option == '--paper' else ['abc']
-    result = subprocess.run([sys.executable,'-m','color_patch_maker.cli','grid','--cmyk','40','70','20','0',option,*values,'--out-dir',str(tmp_path/'out')],capture_output=True,text=True)
-    assert result.returncode == 2 and option[2:] in result.stderr and 'mm' in result.stderr and 'enter a numeric value' in result.stderr
-    assert not (tmp_path/'out').exists()
+@pytest.mark.parametrize('option', ['margin','gap','patch_size','paper'])
+def test_invalid_mm(option):
+    value = ['abc','505'] if option == 'paper' else 'abc'
+    with pytest.raises(EngineError) as caught:
+        layout('grid',cmyk=[40,70,20,0],**{option:value})
+    text = caught.value.render('en')
+    assert option.replace('_','-') in text and 'mm' in text and 'enter a numeric value' in text
 
 
 def test_endpoint_symbols():

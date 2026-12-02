@@ -89,29 +89,13 @@ PDF를 만드는 동안에도 화면은 멈추지 않습니다. 끝나면 만들
 
 카드는 여백 2mm·패치 크기 18mm로 한 장에 최대 8개(4×2)가 들어갑니다. 7×7 격자는 PDF 8개, 3×3은 2개로 나뉘며 모든 CMYK 값의 라벨을 담을 수 있습니다.
 
-## 명령줄로 쓰기
-
-반복 작업에는 같은 기능을 명령줄 프로그램 `cpm.exe`로도 쓸 수 있습니다. `cpm.exe`는 내려받은 ZIP에 함께 들어 있습니다. 명령줄 도움말·경고·오류는 화면 언어와 관계없이 항상 영어로 나옵니다.
-
-```powershell
-cpm.exe grid --cmyk 40 70 20 0 --channels CM --step 1 --cols 7 --rows 7 --out-dir output
-cpm.exe ramp --from 40 70 20 0 --to 30 75 30 5 --count 11 --out-dir output
-cpm.exe verify output\C40_M70_Y20_K0_CM_s1.pdf output\C40_M70_Y20_K0_CM_s1.json
-```
-
-명령줄에서는 `--template card`(또는 `카드`)로 카드 레이아웃을 씁니다. `default`(또는 `기본`)도 사용할 수 있으며, 함께 넣은 `--paper`, `--margin`, `--gap`, `--patch-size` 값이 템플릿보다 우선합니다. 직접 저장한 템플릿은 GUI에서 사용하세요.
-
-```powershell
-cpm.exe grid --cmyk 40 70 20 0 --cols 3 --rows 3 --template card --out-dir cards
-```
-
 ## 내려받기와 설치
 
 Windows 10/11 x64용입니다. 설치 과정 없이 압축만 풀어서 실행합니다.
 
 1. [ColorPatchMaker.zip 내려받기](https://drive.google.com/file/d/1jVFRYr7_GB6gT_6guhcR8KIbclYbl9Ag/view?usp=sharing) (Google Drive, 약 87MB)
 2. 압축을 원하는 위치에 풉니다.
-3. 압축을 푼 폴더에서 `ColorPatchMaker.exe`를 실행합니다. 명령줄 프로그램 `cpm.exe`도 함께 들어 있습니다.
+3. 압축을 푼 폴더에서 `ColorPatchMaker.exe`를 실행합니다.
 
 - 실행 파일만 따로 옮기지 마세요. 같은 폴더의 `_internal` 폴더가 함께 있어야 실행됩니다. 옮길 때는 폴더째 옮깁니다.
 - 서명하지 않은 프로그램이라 처음 실행할 때 Windows에서 "Windows의 PC 보호" 경고가 나올 수 있습니다. **추가 정보 → 실행**을 누르면 됩니다. 회사 PC에서 막히면 관리자에게 문의하세요.

@@ -1,9 +1,6 @@
 import ast
 import json
-import os
 import re
-import subprocess
-import sys
 from pathlib import Path
 from string import Formatter
 
@@ -175,16 +172,6 @@ def test_engine_errors_both_languages(case):
     english=caught.value.render('en')
     assert english and not re.search('[가-힣]',english)
     assert english.endswith('.')
-
-
-def test_cli_english_in_korean_environment_cp949(tmp_path):
-    env=os.environ.copy();env.update(LANG='ko_KR.UTF-8',LC_ALL='ko_KR.UTF-8',LANGUAGE='ko',PYTHONIOENCODING='cp949')
-    for value in ('40.5','-1'):
-        result=subprocess.run([sys.executable,'-m','color_patch_maker.cli','grid','--cmyk',value,'70','20','0'],
-                              env=env,capture_output=True)
-        assert result.returncode==2 and result.stdout==b''
-        text=result.stderr.decode('cp949')
-        assert text.startswith('error: ') and not re.search('[가-힣]',text)
 
 
 def test_gui_translation_calls_are_explicit():

@@ -1,7 +1,5 @@
 from color_patch_maker.gui.dialogs import InputDialog as QInputDialog, MessageBox as QMessageBox
 import json
-import subprocess
-import sys
 from pathlib import Path
 
 import pikepdf
@@ -169,41 +167,21 @@ def test_corrupt_restore(tmp_path,saved):
 
 
 @pytest.mark.parametrize('mode', ['grid','ramp'])
-def test_cli_gui_manifest(window,tmp_path,mode):
+def test_gui_card_matches_engine_template(window,tmp_path,mode):
     if mode=='ramp':window.sidebar.tabs.setCurrentIndex(1)
     choose(window,'카드')
     gui=export(window.controller.document,tmp_path/'gui')
-    args=['--cmyk','40','70','20','0'] if mode=='grid' else ['--from','40','70','20','0','--to','30','75','30','5','--count','11']
-    result=subprocess.run([sys.executable,'-m','color_patch_maker.cli',mode,*args,'--template','card','--out-dir',str(tmp_path/'cli')],capture_output=True,text=True)
-    assert result.returncode==0,result.stderr
-    cli=json.loads(result.stdout)['files']
+    inputs=dict(cmyk=[40,70,20,0]) if mode=='grid' else dict(start=[40,70,20,0],end=[30,75,30,5],count=11)
+    engine=export(layout(mode,**inputs,**template_values('card')),tmp_path/'engine')
     def patches(files):
         return [json.loads(Path(p).read_text(encoding='utf-8'))['patches'] for p in files if p.endswith('.json')]
-    assert patches(gui)==patches(cli)
+    assert patches(gui)==patches(engine)
 
 
-def test_cli_priority_and_unknown(tmp_path):
-    args=[sys.executable,'-m','color_patch_maker.cli','grid','--cmyk','40','70','20','0','--template','card','--out-dir',str(tmp_path/'cli')]
-    result=subprocess.run([*args,'--paper','305','505','--margin','20','--gap','3','--patch-size','35'],capture_output=True,text=True)
-    assert result.returncode==0,result.stderr
-    manifest=next(p for p in json.loads(result.stdout)['files'] if p.endswith('.json'))
-    expected=layout('grid',cmyk=[40,70,20,0],paper=[305,505],margin=20,gap=3,patch_size=35)
-    paths=export(expected,tmp_path/'expected')
-    assert json.loads(Path(manifest).read_text(encoding='utf-8'))['patches']==json.loads(Path(paths[1]).read_text(encoding='utf-8'))['patches']
-    result=subprocess.run([*args,'--template','unknown'],capture_output=True,text=True)
-    assert result.returncode==2 and all(s in result.stderr for s in ['default','card'])
-
-
-def test_cli_partial_override(tmp_path):
-    result=subprocess.run([sys.executable,'-m','color_patch_maker.cli','grid','--cmyk','40','70','20','0',
-                           '--template','card','--gap','0','--out-dir',str(tmp_path/'cli')],capture_output=True,text=True)
-    assert result.returncode==0,result.stderr
-    actual=json.loads(result.stdout)['files']
-    values=template_values('card');values['gap']=0
-    expected=export(layout('grid',cmyk=[40,70,20,0],**values),tmp_path/'expected')
-    for a,b in zip(actual[1::2],expected[1::2]):
-        assert json.loads(Path(a).read_text(encoding='utf-8'))==json.loads(Path(b).read_text(encoding='utf-8'))
-    assert len(actual)==len(expected)==16
+def test_unknown_template_names_identifiers():
+    with pytest.raises(ValueError) as caught:
+        template_values('unknown')
+    assert all(s in caught.value.render('en') for s in ['default','card'])
 
 
 def test_duplicate_values_reset(window,monkeypatch):

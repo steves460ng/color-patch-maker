@@ -1,11 +1,9 @@
-"""Korean message catalog shared by engine, GUI and CLI (no Qt dependency)."""
+"""Korean and English message catalog shared by engine and GUI (no Qt dependency)."""
 from dataclasses import dataclass
 from string import Formatter
 
 KO = {
     'app.title': 'Color Patch Maker',
-    'cli.error': '오류: {error}',
-    'cli.template_help': '기본, 카드 (별칭: default, card)',
     'dialog.cancel': '취소',
     'dialog.no': '아니요',
     'dialog.ok': '확인',
@@ -130,8 +128,6 @@ KO = {
 
 EN = {
     'app.title': 'Color Patch Maker',
-    'cli.error': 'error: {error}',
-    'cli.template_help': 'default or card',
     'dialog.cancel': 'Cancel',
     'dialog.no': 'No',
     'dialog.ok': 'OK',
