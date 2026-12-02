@@ -56,7 +56,7 @@ class MainWindow(QMainWindow):
         menu_bar.setCornerWidget(corner, Qt.Corner.TopRightCorner)
         central = QWidget()
         box = QVBoxLayout(central)
-        box.setContentsMargins(12, 8, 12, 12)
+        box.setContentsMargins(12, 4, 12, 6)
         columns = QHBoxLayout()
         columns.setSpacing(12)
         self.sidebar = Sidebar(self.t)
