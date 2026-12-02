@@ -17,7 +17,7 @@
 - 코덱스 PR은 저장소 소유자 계정으로 올라와서 GitHub이 "Request changes" 리뷰를 막는다. 수정 요청은 일반 리뷰 댓글(줄 댓글 포함)로 남긴다.
 - 사용자 지시 용어: "검토해"는 보고만, "병합해"·"문제없으면 병합해"는 확인 후 병합까지.
 - 코덱스 지시문은 코드 블록 하나로 준다. 브랜치 이름, 먼저 읽을 문서, 범위, 테스트, 작업 규칙, PR 설명에 적을 것을 넣는다.
-- GitHub Actions CI(`.github/workflows/ci.yml`)가 PR과 `main` 푸시마다 Ubuntu·Windows에서 전체 테스트를 돌리고, Windows에서 실행 파일을 빌드해 `check_windows.ps1`로 출력 확인을 한다. 버전 번호를 넣은 배포 압축 파일(`ColorPatchMaker-<버전>-windows-x64.zip`, 버전은 `pyproject.toml`)을 만들어 Actions 아티팩트로 14일 보관한다. 로컬 `build_windows.ps1`도 같은 압축 파일을 `release\`에 만든다. 배포할 때마다 버전을 올린다. CI는 실제 Windows 화면·대화 상자·인쇄 확인을 대신하지 않는다.
+- GitHub Actions CI(`.github/workflows/ci.yml`)가 PR과 `main` 푸시마다 Ubuntu·Windows에서 `scripts/check.py`(전체 테스트)를 돌린다. Windows 실행 파일 빌드와 `check_windows.ps1` 출력 확인은 `main` 푸시와 수동 실행에서만 한다. CI 결과는 `scripts/ci_status.py`로 본다. groundwork 세팅(2026-12-02): 검사 명령, `.claude/settings.json`·훅, AGENTS.md의 CI·병합 규칙. 버전 번호를 넣은 배포 압축 파일(`ColorPatchMaker-<버전>-windows-x64.zip`, 버전은 `pyproject.toml`)을 만든다. 아티팩트는 수동 실행 때만 1일 보관한다. 로컬 `build_windows.ps1`도 같은 압축 파일을 `release\`에 만든다. 배포할 때마다 버전을 올린다. CI는 실제 Windows 화면·대화 상자·인쇄 확인을 대신하지 않는다.
 - `README.md`(영문)와 `README.ko.md`(한글)는 앱 사용자용 소개 페이지이며 함께 고친다. 개발 내용은 `docs/DEVELOPMENT.md`에 둔다.
 - 설계 문서에는 만들 기능만 적는다. 만들지 않을 기능의 이름이나 "제외" 목록을 쓰지 않는다(에이전트가 그 단어를 따라 만드는 일을 막기 위함).
 - 이 파일은 내부 인수인계용이다. README나 다른 문서에서 링크하지 않는다.

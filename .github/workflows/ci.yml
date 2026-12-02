@@ -1,9 +1,14 @@
 name: CI
 
+# Actions usage (AGENTS.md): Windows tests run on every PR; the Windows build
+# runs on main pushes and manual runs; the release ZIP is uploaded only on
+# manual runs and kept 1 day.
 on:
   push:
     branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**']
   pull_request:
+    paths-ignore: ['**/*.md', 'docs/**']
   workflow_dispatch:
 
 permissions:
@@ -23,11 +28,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
-      QT_QPA_PLATFORM: offscreen
       PYTHONIOENCODING: utf-8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           architecture: x64
@@ -43,17 +47,18 @@ jobs:
           python -m pip install -r requirements-dev.txt
           python -m pip install --no-deps -e .
           python -m pip check
-      - name: Run tests
-        run: python -m pytest -q
+      - name: Check
+        run: python scripts/check.py --ci
 
   windows-build:
     name: Windows build and output check
     needs: test
+    if: github.event_name != 'pull_request'
     runs-on: windows-2022
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           architecture: x64
@@ -83,6 +88,7 @@ jobs:
           $zips = @(Get-ChildItem release -Filter 'ColorPatchMaker-*-windows-x64.zip')
           if ($zips.Count -ne 1) { throw "Expected one versioned ZIP, found $($zips.Count)" }
           Write-Host "ZIP: $($zips[0].Name)"
+          "ZIP: $($zips[0].Name) ($([math]::Round($zips[0].Length / 1MB, 1)) MB)" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
           $unzipped = Join-Path $env:RUNNER_TEMP 'unzipped'
           Expand-Archive -LiteralPath $zips[0].FullName -DestinationPath $unzipped
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\check_windows.ps1 -App (Join-Path $unzipped 'ColorPatchMaker.exe')
@@ -92,10 +98,11 @@ jobs:
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\package_windows.ps1 -CheckOnly
           if ($LASTEXITCODE -eq 0) { throw 'An existing same-version ZIP was not refused.' }
           $global:LASTEXITCODE = 0
-      - name: Upload versioned ZIP
-        uses: actions/upload-artifact@v4
+      - name: Upload versioned ZIP (manual runs only)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
         with:
           name: ColorPatchMaker-windows-${{ github.sha }}
           path: release/ColorPatchMaker-*-windows-x64.zip
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
