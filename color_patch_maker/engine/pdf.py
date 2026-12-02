@@ -7,15 +7,16 @@ import pikepdf
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.lib.units import mm
 from reportlab.pdfbase.pdfmetrics import stringWidth
-from color_patch_maker.engine import LABEL_FONT, MIN_LABEL_PT, patch_label
+from color_patch_maker.engine import LABEL_FONT, MIN_LABEL_PT, file_name, patch_label
 
-MANIFEST_SCHEMA_VERSION = 2
+# 3: adds auto_name (the automatic file name) for user-named output.
+MANIFEST_SCHEMA_VERSION = 3
 
 
 def verify(pdf_path, manifest_path):
     manifest = json.loads(Path(manifest_path).read_text(encoding='utf-8'))
     version = manifest.get('schema_version')
-    if type(version) is not int or version not in (1, MANIFEST_SCHEMA_VERSION):
+    if type(version) is not int or version not in (1, 2, MANIFEST_SCHEMA_VERSION):
         raise EngineError('pdf.schema', target='schema_version', value=version)
     with pikepdf.open(pdf_path) as pdf:
         if len(pdf.pages) != 1:
@@ -61,7 +62,7 @@ def verify(pdf_path, manifest_path):
             elif op == 'Tj':
                 labels.append(str(operands[0]))
                 text_states.append((font_name, font_size, text_matrix, fill))
-        if version == MANIFEST_SCHEMA_VERSION:
+        if version >= 2:
             expected_labels = [patch_label(p) for p in manifest['patches']]
             if labels != expected_labels or labels != [p['label'] for p in manifest['patches']]:
                 raise EngineError('pdf.label_format', target='pdf.labels', value=labels)
@@ -93,35 +94,42 @@ def verify(pdf_path, manifest_path):
     return True
 
 
-def candidate_paths(document, out_dir, version):
+def with_extension(base, extension):
+    """Append an extension; user names may contain dots (e.g. "v1.2")."""
+    return base.with_name(base.name + extension)
+
+
+def candidate_paths(document, out_dir, version, name=None):
     """One bundle's base paths; shared by preview and exclusive reservation."""
-    base = document['stem'] + (f'_v{version}' if version > 1 else '')
+    base = (file_name(name) or document['stem']) + (f'_v{version}' if version > 1 else '')
     count = len(document['pages'])
     return [Path(out_dir)/(base + (f'_{i+1:02}' if count>1 else '')) for i in range(count)]
 
 
-def preview_paths(document, out_dir):
+def preview_paths(document, out_dir, name=None):
     """Predict all PDF/JSON paths without writing; export rechecks atomically."""
     version = 1
     while True:
-        paths = [p.with_suffix(ext) for p in candidate_paths(document,out_dir,version) for ext in ('.pdf','.json')]
+        paths = [with_extension(p, ext) for p in candidate_paths(document,out_dir,version,name) for ext in ('.pdf','.json')]
         if not any(p.exists() or p.is_symlink() for p in paths):
             return [str(p) for p in paths]
         version += 1
 
 
-def export(document, out_dir):
+def export(document, out_dir, name=None):
+    """Write one exclusive PDF/manifest bundle; name is the raw user file name (None = automatic)."""
+    file_name(name)  # Reject an invalid name before touching the filesystem.
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     pages = document['pages']
     version = 1
     while True:
-        paths = candidate_paths(document, out_dir, version)
+        paths = candidate_paths(document, out_dir, version, name)
         reserved = []
         try:
             for path in paths:
                 for suffix in ('.pdf', '.json'):
-                    target = path.with_suffix(suffix)
+                    target = with_extension(path, suffix)
                     with target.open('xb'):
                         pass
                     reserved.append(target)
@@ -137,8 +145,9 @@ def export(document, out_dir):
     try:
         for path, page in zip(paths, pages):
             manifest = dict(schema_version=MANIFEST_SCHEMA_VERSION, settings=document['settings'], paper_mm=document['paper_mm'],
-                            page=page['number'], total_pages=len(pages), patches=page['patches'])
-            canvas = Canvas(str(path.with_suffix('.pdf')), pagesize=[v*mm for v in document['paper_mm']], invariant=1)
+                            page=page['number'], total_pages=len(pages), patches=page['patches'],
+                            auto_name=document['stem'])
+            canvas = Canvas(str(with_extension(path, '.pdf')), pagesize=[v*mm for v in document['paper_mm']], invariant=1)
             for p in page['patches']:
                 x, y, w, h = p['rect_mm']
                 canvas.setFillColorCMYK(*(v/100 for v in p['cmyk']))
@@ -149,8 +158,8 @@ def export(document, out_dir):
                 canvas.drawString(x*mm, (y-3)*mm, p['label'])
             canvas.showPage()
             canvas.save()
-            path.with_suffix('.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
-            verify(path.with_suffix('.pdf'), path.with_suffix('.json'))
+            with_extension(path, '.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
+            verify(with_extension(path, '.pdf'), with_extension(path, '.json'))
     except Exception:
         for target in reserved:
             target.unlink(missing_ok=True)

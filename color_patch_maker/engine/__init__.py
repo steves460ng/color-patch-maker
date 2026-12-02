@@ -155,10 +155,40 @@ def input_errors(mode, **values):
     return errors
 
 
-def output_names(document):
-    """PDF names before filesystem collision handling."""
+MAX_NAME_LENGTH = 100
+_NAME_FORBIDDEN = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+_NAME_RESERVED = re.compile(r'(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?', re.IGNORECASE)
+
+
+def file_name(value):
+    """User file base name, or None for the automatic name.
+
+    Names Windows cannot store are rejected, never rewritten. A trailing
+    ".pdf" (any case) is dropped because the extension is added per file.
+    """
+    if value is None or value == '':
+        return None
+    name = value[:-4] if value.lower().endswith('.pdf') else value
+    if name == '':
+        raise EngineError('name.empty', target='name', value=value)
+    if _NAME_FORBIDDEN.search(name):
+        raise EngineError('name.characters', target='name', value=value)
+    if name != name.strip():
+        raise EngineError('name.spaces', target='name', value=value)
+    if name.endswith('.'):
+        raise EngineError('name.trailing_dot', target='name', value=value)
+    if _NAME_RESERVED.fullmatch(name):
+        raise EngineError('name.reserved', target='name', value=value, name=name)
+    if len(name) > MAX_NAME_LENGTH:
+        raise EngineError('name.length', target='name', value=value, maximum=MAX_NAME_LENGTH)
+    return name
+
+
+def output_names(document, name=None):
+    """PDF names before filesystem collision handling; name overrides the stem."""
     count = len(document['pages'])
-    return [document['stem'] + (f'_{i+1:02}' if count > 1 else '') + '.pdf' for i in range(count)]
+    base = file_name(name) or document['stem']
+    return [base + (f'_{i+1:02}' if count > 1 else '') + '.pdf' for i in range(count)]
 
 
 def patch_label(patch):

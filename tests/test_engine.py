@@ -128,11 +128,17 @@ def test_export_korean_path_and_warning(tmp_path):
 
 @pytest.mark.parametrize('case', json.loads((Path(__file__).parent/'fixtures/export_golden.json').read_text(encoding='utf-8')))
 def test_export_golden_manifests(case, tmp_path):
-    # Manifest content recorded before the command-line program was removed.
-    files = export(layout(**case['kwargs']), tmp_path)
+    # Hashes are schema 2 manifests recorded before the command-line program was removed.
+    # Schema 3 may differ only by its version number and the added auto_name.
+    doc = layout(**case['kwargs'])
+    files = export(doc, tmp_path)
     assert {Path(f).name for f in files} == set(case['hashes'])
     for file in tmp_path.glob('*.json'):
-        assert hashlib.sha256(file.read_text(encoding='utf-8').encode('utf-8')).hexdigest() == case['hashes'][file.name]
+        manifest = json.loads(file.read_text(encoding='utf-8'))
+        assert manifest['schema_version'] == 3 and manifest.pop('auto_name') == doc['stem']
+        manifest['schema_version'] = 2
+        text = json.dumps(manifest, ensure_ascii=False, indent=2)
+        assert hashlib.sha256(text.encode('utf-8')).hexdigest() == case['hashes'][file.name]
         assert verify(file.with_suffix('.pdf'), file)
 
 
