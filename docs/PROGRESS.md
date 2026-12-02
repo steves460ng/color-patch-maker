@@ -159,6 +159,7 @@ GUI는 2-1 배치, 2-2 연결, 2-3 출력의 세 PR로 나눠 진행합니다(�
 | 2026-12-02 | GitHub Actions CI 추가 | Ubuntu·Windows 전체 테스트, Windows 실행 파일 빌드·`check_windows.ps1` 출력 확인, 빌드 아티팩트 14일 보관. 로컬: Linux에서 Noto CJK 글꼴 설치 후 전체 945개 통과, 워크플로 YAML 구문 확인. CI 실행 결과는 PR 참조 | CI 결과 확인 |
 | 2026-12-02 | CI 첫 실행 실패 수정 | Ubuntu CI에서 1024×720 보간 탭 입력 오류 상태의 알림 아래 여유가 10px(기준 16px)로 3건 실패. 원인: 2-9 파일 이름 줄(+26px)로 여유가 줄었고 CI 글꼴 렌더링이 로컬보다 약 12px 큼. 창 바깥 여백(위 8→4, 아래 12→6), 하단 여백(6→4)·간격(3→2), 파일 이름 칸 높이 24px로 줄여 로컬 최악값 22→41px(2-8 이전 46px). 보이는 내용 변경 없음. 로컬 945개 통과, 캡처 48장 갱신 | CI 재확인 |
 | 2026-12-02 | 버전 번호 배포 압축 파일 | `scripts/package_windows.ps1` 추가: `pyproject.toml` 버전으로 `release/ColorPatchMaker-<버전>-windows-x64.zip` 생성, 같은 버전 파일은 덮어쓰지 않음. `build_windows.ps1`이 빌드 전 이름 확인·빌드 후 압축, CI가 압축·압축 해제 후 출력 확인·같은 버전 거부를 확인하고 압축 파일을 아티팩트로 보관. PowerShell은 이 환경에 없어 로컬 실행 못 함, CI 결과는 PR 참조. 앱 코드 변경 없음 | 배포 때 버전 올리기 |
+| 2026-12-02 | groundwork 세팅 | 기존 코드 저장소라 적용 검토 후 고른 항목만: `scripts/check.py`(조용한 검사), `scripts/ci_status.py`, `.claude/settings.json`·`guard_bash.py` 훅, AGENTS.md 검사·CI·병합 규칙, CLAUDE.md(AGENTS.md 참조), `/generate-tests`, ci.yml(Action v7, 문서 변경 건너뜀, Windows 빌드는 main·수동, 아티팩트 수동 1일). notes.md·CONTEXT.md·포맷 훅·이슈 양식은 넣지 않음. 로컬: check 945개 통과, 실패 출력·ZIP 커밋 검사·훅 16사례·settings JSON 확인 | CI 결과 확인, 병합 후 main의 Windows 빌드 결과 확인 |
 
 ## 단계별 검증 요약
 

@@ -13,6 +13,17 @@ python3 -m venv .venv
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q
 ```
 
+평소 검사는 조용한 검사 명령으로 합니다. 성공하면 한 줄, 실패하면 `파일:라인`과 오류만 보입니다(최대 20개).
+
+```sh
+.venv/bin/python scripts/check.py                                  # 전체 (CI와 같음)
+.venv/bin/python scripts/check.py color_patch_maker/engine/pdf.py  # 관련 테스트만
+.venv/bin/python scripts/ci_status.py                              # 현재 브랜치의 최근 CI 결과
+```
+
+- `scripts/check.py`: 배포 파일(`*.zip`, `*.exe`)이 커밋되어 있으면 실패하고, 이어서 offscreen pytest를 돌립니다. 경로를 주면 그 모듈 이름이 나오는 테스트 파일만 고릅니다. GUI 모듈과 GUI가 가져다 쓰는 엔진 모듈은 창 전체를 띄우는 GUI 테스트도 함께 고릅니다. 아무 테스트도 이름을 대지 않는 코드·설정 파일이면 전체를 돌리고, 문서만 넘기면 테스트를 건너뜁니다. `--ci`는 결과를 Actions의 Job summary에도 남깁니다. 포맷·lint·타입 검사 도구는 아직 쓰지 않습니다.
+- `scripts/ci_status.py`: `gh api`(REST)로 현재 브랜치의 최근 워크플로 실행 1건을 봅니다. 진행 중·성공이면 한 줄, 실패면 실패한 job마다 검사 단계 출력만 최대 40줄 보여 줍니다. `gh`를 쓸 수 없으면 Job summary를 붙여 달라는 한 줄을 출력합니다.
+
 Windows에서는 `.venv/bin/` 대신 `.venv/Scripts/`를 사용합니다.
 
 ## 실행
@@ -122,12 +133,22 @@ MainWindow는 위젯을 만들기 전에 언어를 결정하고 `translator(lang
 
 ## CI
 
-`.github/workflows/ci.yml`은 `main` 푸시, 모든 PR, 수동 실행(workflow_dispatch)에서 돈다.
+`.github/workflows/ci.yml`은 `main` 푸시, 모든 PR, 수동 실행(workflow_dispatch)에서 돈다. 문서만 바뀐 변경(`**/*.md`, `docs/**`)은 건너뛴다. Action 버전은 `git ls-remote --tags`로 확인한 최신 메이저(v7)를 쓴다.
 
 | 작업 | 환경 | 내용 |
 | --- | --- | --- |
-| Tests | ubuntu-24.04, windows-2022, Python 3.12 x64 | `requirements-dev.txt` 고정 의존성 설치, `pip check`, offscreen 전체 pytest. Linux는 Qt 런타임 라이브러리와 DejaVu·Noto CJK 글꼴을 설치한다. |
-| Windows build and output check | windows-2022 | 테스트 통과 뒤 `ColorPatchMaker.spec`으로 빌드, 결과 파일(EXE·`qwindows.dll`·아이콘) 확인, `scripts/check_windows.ps1`로 실행 파일 출력 확인. `scripts/package_windows.ps1`로 `release/ColorPatchMaker-<버전>-windows-x64.zip`을 만들고, 그 압축을 푼 실행 파일로 출력 확인을 한 번 더 하며, 같은 버전 압축 파일을 다시 만들려 하면 거부되는지 확인한다. 압축 파일을 아티팩트 `ColorPatchMaker-windows-<커밋>`으로 14일 보관한다. |
+| Tests | ubuntu-24.04, windows-2022, Python 3.12 x64 | `requirements-dev.txt` 고정 의존성 설치, `pip check`, `python scripts/check.py --ci`. Linux는 Qt 런타임 라이브러리와 DejaVu·Noto CJK 글꼴을 설치한다. |
+| Windows build and output check | windows-2022, `main` push와 수동 실행만 | 테스트 통과 뒤 `ColorPatchMaker.spec`으로 빌드, 결과 파일(EXE·`qwindows.dll`·아이콘) 확인, `scripts/check_windows.ps1`로 실행 파일 출력 확인. `scripts/package_windows.ps1`로 `release/ColorPatchMaker-<버전>-windows-x64.zip`을 만들고, 그 압축을 푼 실행 파일로 출력 확인을 한 번 더 하며, 같은 버전 압축 파일을 다시 만들려 하면 거부되는지 확인한다. 압축 파일은 수동 실행(workflow_dispatch)에서만 아티팩트 `ColorPatchMaker-windows-<커밋>`으로 올리고 1일 보관한다. |
 
 CI 결과는 자동 검사다. Windows 화면·폴더 선택 창·배율·실물 인쇄 확인을 대신하지 않으며, PROGRESS.md에는 둘을 나눠 적는다. 배포 ZIP은 지금처럼 BUILD_WINDOWS.md 절차로 만든다(아티팩트는 확인용).
+
+## Claude Code 설정 (groundwork)
+
+[groundwork](https://github.com/steves460ng/groundwork) 스킬로 세팅했습니다. 다시 실행하려면 `/groundwork`를 씁니다(`.claude/skills/groundwork/`).
+
+- `.claude/settings.json`: `.venv`·`.venv-build`·`build`·`dist`·`release`·`*.egg-info` 읽기 차단(`permissions.deny`). PR 병합 명령은 실행할 때마다 확인을 받습니다(`permissions.ask`).
+- `.claude/hooks/guard_bash.py` (PreToolUse, Bash): `main`으로의 `git push`와 위 폴더를 `cat`·`head`·`tail`·`less`·`more`로 읽는 것을 막고(종료 코드 2) 대신 쓸 방법을 알립니다. pytest 직접 실행은 막지 않습니다. 훅은 `python3`으로 실행합니다.
+- 포맷 훅은 두지 않았습니다(포맷 도구가 없음).
+- `/generate-tests <경로>`: 테스트가 없는 코드의 테스트를 만들고 `python scripts/check.py <테스트 파일>`로 확인합니다(`.claude/commands/generate-tests.md`, `.claude/agents/test-writer.md`). 자동 제안 스킬은 넣지 않았습니다. 출처는 `.claude/THIRD_PARTY_NOTICES.md`.
+- 인수인계는 따로 작업 노트를 두지 않고 기존 `docs/PROGRESS.md`를 씁니다.
 

@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(.venv/**)",
+      "Read(.venv-build/**)",
+      "Read(build/**)",
+      "Read(dist/**)",
+      "Read(release/**)",
+      "Read(**/*.egg-info/**)"
+    ],
+    "ask": [
+      "Bash(gh api -X PUT repos/*/pulls/*/merge*)",
+      "Bash(gh api --method PUT repos/*/pulls/*/merge*)",
+      "Bash(gh pr merge:*)",
+      "mcp__github__merge_pull_request"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_bash.py\""
+          }
+        ]
+      }
+    ]
+  }
+}
