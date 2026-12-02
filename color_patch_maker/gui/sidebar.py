@@ -214,8 +214,8 @@ class Sidebar(QWidget):
 
         footer = named(QWidget(), 'output_footer')
         foot = QVBoxLayout(footer)
-        foot.setContentsMargins(10, 6, 10, 6)
-        foot.setSpacing(3)
+        foot.setContentsMargins(10, 4, 10, 4)
+        foot.setSpacing(2)
         stats = QHBoxLayout()
         for title, name in [(self.t('summary.count'), 'summary_patch_count'), (self.t('summary.pdf_count'), 'summary_pdf_count'), (self.t('layout.patch_size'), 'summary_patch_size')]:
             box = QVBoxLayout()
@@ -234,6 +234,7 @@ class Sidebar(QWidget):
         foot.addWidget(ErrorLabel('output_folder_error'))
         name_row = QHBoxLayout()
         name = named(QLineEdit(), 'file_name')
+        name.setFixedHeight(24)  # Same height as the settings fields; keeps the footer compact.
         name.setAccessibleName(self.t('output.file_name'))
         name.setToolTip(self.t('output.file_name'))
         self.focus_widgets.append(name)
