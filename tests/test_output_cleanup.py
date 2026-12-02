@@ -30,7 +30,7 @@ def test_headerless_labels_and_metadata(tmp_path,mode):
     all_labels = []
     for page, pdf, manifest_path in zip(doc['pages'],paths[::2],paths[1::2]):
         manifest = json.loads(Path(manifest_path).read_text(encoding='utf-8'))
-        assert manifest['schema_version']==2
+        assert manifest['schema_version']==3 and manifest['auto_name']==doc['stem']
         assert manifest['page']==page['number'] and manifest['total_pages']==len(doc['pages'])
         assert manifest['patches']==page['patches']
         labels=pdf_labels(pdf)

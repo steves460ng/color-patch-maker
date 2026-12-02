@@ -3,7 +3,7 @@ from .language import error_text
 from color_patch_maker.engine.messages import Message
 from PySide6.QtCore import QSignalBlocker
 from PySide6.QtWidgets import QWidget, QLineEdit
-from color_patch_maker.engine import input_errors, layout, output_names
+from color_patch_maker.engine import input_errors, layout, output_names, file_name
 from .preview import screen_color
 from .output import OutputController
 from .templates import TemplateController
@@ -17,8 +17,10 @@ class Controller:
         self.document = None
         self.page_index = 0
         self.selected = None
+        # Output fields only re-check names and paths; they never rebuild the layout.
+        self.output_fields = ('output_folder', 'file_name')
         for field in window.sidebar.findChildren(QLineEdit):
-            if field.objectName() != 'output_folder':
+            if field.objectName() not in self.output_fields:
                 field.textChanged.connect(self.refresh)
         self.widget('grid_channels').currentTextChanged.connect(self.refresh)
         window.sidebar.tabs.currentChanged.connect(self.refresh)
@@ -65,7 +67,7 @@ class Controller:
         self.select(None)
         for field in self.window.sidebar.findChildren(QLineEdit):
             error = self.widget(field.objectName()+'_error')
-            if error is not None and field.objectName() != 'output_folder':
+            if error is not None and field.objectName() not in self.output_fields:
                 error.setText('')
                 field.setStyleSheet('')
         mode, args, mapping = self.inputs()
@@ -85,6 +87,7 @@ class Controller:
         if self.document is None:
             for name in ['summary_patch_count','summary_pdf_count','summary_patch_size','filename_preview']:
                 self.widget(name).setText('–')
+            self.widget('file_name').setPlaceholderText('')
             self.widget('warning_list').setText(problem)
         else:
             d = self.document
@@ -97,7 +100,11 @@ class Controller:
             size = self.t('layout.auto') if settings['patch_size'] is None else self.t('layout.size_mm', size=settings['patch_size'])
             self.widget('layout_summary').setText(self.t('layout.summary', paper=paper, margin=settings['margin'], size=size))
             self.widget('paper_info').setText(self.t('layout.paper_info', paper=paper))
-            names = output_names(d)
+            self.widget('file_name').setPlaceholderText(d['stem'])
+            try:
+                names = output_names(d, self.widget('file_name').text())
+            except ValueError:
+                names = output_names(d)
             self.widget('filename_preview').setText(names[0] if len(names)==1 else self.t('output.filename_range', first=names[0], last=names[-1]))
             notices = list(d['warnings'])
             if len(d['pages']) > 1:

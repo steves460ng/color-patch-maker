@@ -6,6 +6,7 @@ from pathlib import Path
 from PySide6.QtCore import QThread, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QFileDialog
+from color_patch_maker.engine import file_name
 from color_patch_maker.engine.pdf import export, preview_paths
 
 
@@ -23,16 +24,17 @@ def failure_message(error, language):
 
 
 class ExportThread(QThread):
-    def __init__(self, document, folder, parent):
+    def __init__(self, document, folder, name, parent):
         super().__init__(parent)
         self.document = copy.deepcopy(document)
         self.folder = folder
+        self.name = name
         self.files = []
         self.error = None
 
     def run(self):
         try:
-            self.files = export(self.document, self.folder)
+            self.files = export(self.document, self.folder, self.name)
         except Exception as exc:
             self.error = exc
 
@@ -50,6 +52,7 @@ class OutputController:
         self.widget('browse_button').setEnabled(True)
         self.widget('browse_button').clicked.connect(self.browse)
         self.widget('output_folder').textChanged.connect(self.folder_changed)
+        self.widget('file_name').textChanged.connect(self.folder_changed)
         self.widget('make_pdf_button').clicked.connect(self.start)
         self.widget('open_folder_button').clicked.connect(self.open_folder)
         self.update()
@@ -76,15 +79,25 @@ class OutputController:
         elif not Path(folder).is_dir():
             error = self.t('output.folder_invalid')
         self.widget('output_folder_error').setText(error)
+        name = self.widget('file_name').text()
+        name_error = ''
+        try:
+            file_name(name)
+        except ValueError as exc:
+            name_error = exc.render(self.language)
+        self.widget('file_name_error').setText(name_error)
+        self.widget('file_name').setStyleSheet('border: 1px solid #b3261e;' if name_error else '')
         document = self.controller.document
-        if document and not error:
+        if document and not error and not name_error:
             try:
-                names = [Path(p).name for p in preview_paths(document,folder) if p.endswith('.pdf')]
+                names = [Path(p).name for p in preview_paths(document,folder,name) if p.endswith('.pdf')]
                 self.widget('filename_preview').setText(names[0] if len(names)==1 else self.t('output.filename_range', first=names[0], last=names[-1]))
             except OSError as exc:
                 error = failure_message(exc, self.language)
                 self.widget('output_folder_error').setText(error)
-        self.widget('make_pdf_button').setEnabled(bool(document and not error and not self.busy))
+        if document and name_error:
+            self.widget('filename_preview').setText('–')
+        self.widget('make_pdf_button').setEnabled(bool(document and not error and not name_error and not self.busy))
 
     def browse(self):
         folder = QFileDialog.getExistingDirectory(self.window,self.t('output.choose_folder'),self.widget('output_folder').text())
@@ -99,14 +112,14 @@ class OutputController:
             return
         self.clear_status()
         self.busy = True
-        self.thread = ExportThread(self.controller.document, self.widget('output_folder').text(), self.window)
+        self.thread = ExportThread(self.controller.document, self.widget('output_folder').text(), self.widget('file_name').text(), self.window)
         self.lock(True)
         self.status(self.t('output.busy'))
         self.thread.finished.connect(self.finished)
         self.thread.start()
 
     def lock(self, locked):
-        for name in ['mode_tabs','settings_scroll','output_folder','browse_button']:
+        for name in ['mode_tabs','settings_scroll','output_folder','file_name','browse_button']:
             self.widget(name).setEnabled(not locked)
         self.window.preview.setEnabled(not locked)
         self.widget('make_pdf_button').setEnabled(False)

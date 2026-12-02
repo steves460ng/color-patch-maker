@@ -61,10 +61,10 @@ with TemporaryDirectory() as temp:
             try:
                 if state=='generating':
                     # Hold a real export until its progress screen is captured.
-                    def delayed(document,folder):
+                    def delayed(document,folder,name=None):
                         started.set()
                         if not gate.wait(10):raise RuntimeError('Capture timeout')
-                        return original_export(document,folder)
+                        return original_export(document,folder,name)
                     output.export=delayed
                 elif state=='failure':
                     # Deterministic verification failure after writing output.

@@ -90,10 +90,10 @@ def test_collision_output_matches_engine(window,tmp_path,split,mode):
 def test_worker_snapshot_lock_close(window,tmp_path,monkeypatch):
     gate=threading.Event();started=threading.Event();seen=[]
     original=output.export
-    def delayed(document,folder):
+    def delayed(document,folder,name=None):
         seen.append((copy.deepcopy(document),threading.get_ident()))
         started.set();assert gate.wait(5)
-        return original(document,folder)
+        return original(document,folder,name)
     monkeypatch.setattr(output,'export',delayed)
     value(window,'output_folder',tmp_path)
     snapshot=copy.deepcopy(window.controller.document)

@@ -69,7 +69,7 @@ Example: C40 M70 Y20 K0 → C30 M75 Y30 K5, 11 patches
 - **One file, one page.** Works with RIPs that can't separate pages. When the patches don't fit on one sheet, they are split into several single-page PDFs named `_01`, `_02`, and so on.
 - **Every patch is labeled with its CMYK value,** ready to read off the print. The base color and the ramp's start and end are marked.
 - **Colors are saved as vectors and checked again.** Every patch is written as a DeviceCMYK vector, and the PDF is read back to confirm the values and positions.
-- **Existing files are never overwritten.** File names carry the input values (for example `C40_M70_Y20_K0_CM_s1.pdf`), and `_v2` is added if the name is taken.
+- **Existing files are never overwritten.** File names carry the input values (for example `C40_M70_Y20_K0_CM_s1.pdf`), and `_v2` is added if the name is taken. To use your own name, type it in the file name box above **Create PDFs**; leave it blank for the automatic name. Names Windows can't use (such as `a:b` or `CON`) are flagged instead of changed.
 - **Values beyond 0–100% are held at 0 and 100.** If the edge of a grid goes out of range, you get a warning, and patches that end up with the same value are still printed.
 
 ## The window

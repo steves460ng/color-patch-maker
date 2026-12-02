@@ -39,9 +39,10 @@ Windows에서는 `.venv/bin/` 대신 `.venv/Scripts/`를 사용합니다.
 | `layout(mode, **입력)` | PDF를 쓰지 않고 장 목록과 패치 ID·정수 CMYK·라벨·mm 사각형을 반환합니다. 좌표 원점은 용지 왼쪽 아래입니다. |
 | `input_errors(mode, **입력)` | 기존 검사 규칙으로 칸별 EngineError 객체를 반환합니다(예: `cmyk.0`, `paper.0`, `cols`). 여러 칸에 걸친 레이아웃 오류는 `layout()`이 보고합니다. |
 | `patch_label(patch)` | CMYK 한 줄과 기준색/시작/끝 표시를 반환합니다. 패치 ID는 인쇄하지 않습니다. |
-| `output_names(document)` | 충돌 처리 전 PDF 이름 목록을 반환합니다. |
-| `engine.pdf.export(document, out_dir)` | PDF와 매니페스트를 만들고 즉시 역검사합니다. 실패하면 그 실행에서 만든 파일만 정리합니다. |
-| `engine.pdf.preview_paths(document, out_dir)` | 파일을 쓰지 않고 충돌을 반영한 PDF·JSON 경로를 반환합니다. 경로를 예약하지 않으므로 실제 이름은 `export()` 반환값을 따릅니다. |
+| `file_name(value)` | 사용자 파일 이름을 검사해 기본 이름(끝의 `.pdf` 제거)을 돌려줍니다. 빈 값·None은 자동 이름(None)입니다. 금지 문자·제어 문자, 앞뒤 공백, 끝의 점, Windows 예약 이름, 100자 초과는 `name.*` EngineError로 거부하고 고쳐 쓰지 않습니다. |
+| `output_names(document, name=None)` | 충돌 처리 전 PDF 이름 목록을 반환합니다. `name`이 있으면 자동 이름 대신 씁니다. |
+| `engine.pdf.export(document, out_dir, name=None)` | PDF와 매니페스트를 만들고 즉시 역검사합니다. 이름이 잘못되면 폴더를 만들기 전에 멈춥니다. 실패하면 그 실행에서 만든 파일만 정리합니다. 확장자는 이름 뒤에 붙이므로 `v1.2` 같은 점 있는 이름도 그대로 씁니다. |
+| `engine.pdf.preview_paths(document, out_dir, name=None)` | 파일을 쓰지 않고 충돌을 반영한 PDF·JSON 경로를 반환합니다. 경로를 예약하지 않으므로 실제 이름은 `export()` 반환값을 따릅니다. |
 | `engine.pdf.verify(pdf, manifest)` | 이 도구가 만든 PDF와 매니페스트 쌍의 저장값·좌표·용지 치수를 검사합니다. |
 
 ## 화면 검사와 캡처
@@ -79,12 +80,12 @@ QT_QPA_PLATFORM=offscreen CPM_OFFSCREEN_SMOKE_SETTINGS="$(mktemp -d)" CPM_OFFSCR
 
 새 매니페스트는 **schema_version 2**입니다. 키 구조는 같지만 라벨 문구·허용 크기·헤더 유무의 출력 계약이 바뀌어 이전 출력과 구분합니다. 버전 2의 verify는 PDF 전체 텍스트의 순서·개수가 매니페스트 및 CMYK로부터 만든 라벨과 같은지 검사하므로 추가 헤더·빠진 중복 라벨도 거부합니다. Helvetica 글꼴, 폭에 맞춘 글자 크기, 폭 초과, 라벨 위치·검정색도 확인합니다. 기존 DeviceCMYK 패치 값·좌표·용지·단일 페이지 검사도 유지합니다.
 
-버전 1의 기존 PDF/매니페스트는 기존 검사를 유지하여 계속 확인할 수 있습니다. 새 출력은 항상 버전 2로 생성하고 알 수 없는 버전은 거부합니다. 카드 템플릿은 85.6×54mm, 여백 2mm, 간격 1mm, 패치 18mm입니다.
+버전 1의 기존 PDF/매니페스트는 기존 검사를 유지하여 계속 확인할 수 있습니다. 2-9부터 새 출력은 **schema_version 3**이며 버전 2에 `auto_name`(자동 파일명)만 더했습니다. 사용자가 파일 이름을 바꿔도 어떤 설정의 출력인지 알 수 있게 하기 위함입니다. 버전 2·3은 같은 라벨 검사를 쓰고, 알 수 없는 버전은 거부합니다. `tests/fixtures/export_golden.json`의 해시는 버전 2 기준이며, 테스트는 버전 3 매니페스트에서 `auto_name`을 빼고 버전 번호를 2로 바꾼 내용이 그 해시와 같은지 확인합니다. 카드 템플릿은 85.6×54mm, 여백 2mm, 간격 1mm, 패치 18mm입니다.
 
 
 ## 문구 사전과 오류·경고 (2-6·2-7)
 
-사용자 문구는 `engine/messages.py`의 `KO`·`EN` 사전에 있습니다. `CATALOGS`의 `ko`·`en`은 각각 **121개 키**입니다(2-8에서 명령줄 문구 2개 삭제). 두 언어의 키와 문장 인자가 정확히 같습니다. `t(key, language='ko', **values)`로 완성된 문장 틀에 값을 채웁니다. 없는 키·언어, 누락되거나 불필요한 인자는 KeyError로 즉시 드러납니다. 문장 일부를 붙이지 않고 범위 상한 유무 등은 별도 문장 틀로 둡니다. GUI 생성·갱신·대화 상자가 같은 함수를 사용합니다.
+사용자 문구는 `engine/messages.py`의 `KO`·`EN` 사전에 있습니다. `CATALOGS`의 `ko`·`en`은 각각 **128개 키**입니다(2-8에서 명령줄 문구 2개 삭제, 2-9에서 파일 이름 문구 7개 추가). 두 언어의 키와 문장 인자가 정확히 같습니다. `t(key, language='ko', **values)`로 완성된 문장 틀에 값을 채웁니다. 없는 키·언어, 누락되거나 불필요한 인자는 KeyError로 즉시 드러납니다. 문장 일부를 붙이지 않고 범위 상한 유무 등은 별도 문장 틀로 둡니다. GUI 생성·갱신·대화 상자가 같은 함수를 사용합니다.
 
 - `EngineError(ValueError)`: `code`(사전 키), `target`(입력/검사 대상), `value`(문제가 된 값), `values`(문장 인자)를 가집니다. `str(error)`는 기존 한국어 문장이며 `error.render(language)`로 언어를 명시할 수 있습니다.
 - `Message`: `code`, `values`를 담고 `render(language)`로 경고·안내를 표시합니다. layout()의 고정 경고는 Message 목록이며 GUI의 분할 안내도 같은 구조입니다.
