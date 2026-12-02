@@ -10,6 +10,9 @@ Push-Location (Split-Path $PSScriptRoot -Parent)
 $oldPlatform = $env:QT_QPA_PLATFORM
 try {
     if ($env:OS -ne 'Windows_NT') { throw 'Windows PowerShell에서 실행하세요.' }
+    $stage = '배포 압축 파일 이름 확인'
+    # Fail before the long build if this version's ZIP already exists.
+    & (Join-Path $PSScriptRoot 'package_windows.ps1') -CheckOnly
     $stage = 'Python 3.12 x64 확인'
     Invoke-Checked 'py' @('-3.12', '-c', 'import sys, struct; assert sys.version_info[:2] == (3,12) and struct.calcsize(chr(80)) == 8; print(sys.version)')
     $stage = '아이콘 확인'
@@ -37,6 +40,8 @@ try {
     foreach ($file in @('dist\ColorPatchMaker\ColorPatchMaker.exe', 'dist\ColorPatchMaker\_internal\PySide6\plugins\platforms\qwindows.dll', 'dist\ColorPatchMaker\_internal\color_patch_maker\gui\resources\app.ico')) {
         if (-not (Test-Path $file -PathType Leaf)) { throw "결과 파일 누락: $file" }
     }
+    $stage = '배포 압축'
+    & (Join-Path $PSScriptRoot 'package_windows.ps1')
     Write-Host '빌드 완료 (실행 검증은 check_windows.ps1 및 GUI 수동 확인 필요)'
     Write-Host '아이콘: 실행 파일과 GUI 창에 app.ico 적용. 탐색기에 이전 아이콘이 보이면 아이콘 캐시 문제입니다(BUILD_WINDOWS.md 참고).'
     Write-Host (Join-Path (Get-Location) 'dist\ColorPatchMaker\ColorPatchMaker.exe')
