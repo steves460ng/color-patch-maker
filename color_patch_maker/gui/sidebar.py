@@ -298,7 +298,9 @@ class Sidebar(QWidget):
         self.cmyk(box, self.t('grid.base'), f'{mode}_cmyk', (40, 70, 20, 0))
         self.row(box, [(self.t('scale.step'), f'{mode}_step', '10'), (self.t('scale.steps'), f'{mode}_steps', '3'),
                        (self.t('layout.columns_label'), f'{mode}_cols', 'auto')])
+        # Short hint: these panels must not be taller than the ramp panel (shared stack height).
         box.addWidget(label(self.t('scale.chroma_hint' if chroma else 'scale.strength_hint'), f'{mode}_hint'))
+        panel.findChild(QLineEdit, f'{mode}_cols').setToolTip(self.t('scale.auto_hint'))
         box.addStretch()
         return panel
 

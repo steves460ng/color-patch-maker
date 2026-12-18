@@ -292,3 +292,26 @@ def test_open_chroma_work(window, app, tmp_path, monkeypatch):
     assert wid(window, 'grid_cmyk_c').text() == '12' and wid(window, 'strength_cmyk_c').text() == '13'
     assert window.controller.document['pages'] == read_work(files[1])['document']['pages']
     assert 'PDF 역검사 통과' in wid(window, 'output_status').text()
+
+
+@pytest.mark.parametrize('language', ['ko', 'en'])
+@pytest.mark.parametrize('family', ['DejaVu Sans', 'Noto Sans CJK KR'])
+def test_scale_panels_not_taller_than_ramp(app, tmp_path, language, family):
+    """All mode pages share the tallest page's height; keep the new panels well below the ramp panel.
+
+    Headroom covers wider Windows fonts, where a long hint wraps into extra lines: the first
+    version left 15 px here and grew the shared stack on Windows CI (notice clearance < 16 px).
+    """
+    from PySide6.QtGui import QFont
+    settings = QSettings(str(tmp_path / f'{language}.ini'), QSettings.Format.IniFormat)
+    settings.setValue('language', language)
+    w = MainWindow(settings)
+    try:
+        w.setFont(QFont(family, 10)); w.resize(1024, 720); w.show(); app.processEvents()
+        stack = w.sidebar.mode_panels
+        heights = [stack.widget(i).heightForWidth(stack.width()) if stack.widget(i).hasHeightForWidth()
+                   else stack.widget(i).sizeHint().height() for i in range(stack.count())]
+        assert max(heights[2:]) + 30 <= heights[1], heights
+        assert wid(w, 'chroma_cols').toolTip() and wid(w, 'strength_cols').toolTip()
+    finally:
+        w.close()
