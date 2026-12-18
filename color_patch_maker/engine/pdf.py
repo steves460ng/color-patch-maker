@@ -10,13 +10,14 @@ from reportlab.pdfbase.pdfmetrics import stringWidth
 from color_patch_maker.engine import LABEL_FONT, MIN_LABEL_PT, file_name, patch_label
 
 # 3: adds auto_name (the automatic file name) and settings.labels (False = no printed labels).
-MANIFEST_SCHEMA_VERSION = 3
+# 4: adds the chroma and strength modes (settings.steps, patch percent and raw values).
+MANIFEST_SCHEMA_VERSION = 4
 
 
 def verify(pdf_path, manifest_path):
     manifest = json.loads(Path(manifest_path).read_text(encoding='utf-8'))
     version = manifest.get('schema_version')
-    if type(version) is not int or version not in (1, 2, MANIFEST_SCHEMA_VERSION):
+    if type(version) is not int or version not in (1, 2, 3, MANIFEST_SCHEMA_VERSION):
         raise EngineError('pdf.schema', target='schema_version', value=version)
     printed_labels = manifest.get('settings', {}).get('labels', True) if version >= 3 else True
     if not isinstance(printed_labels, bool):

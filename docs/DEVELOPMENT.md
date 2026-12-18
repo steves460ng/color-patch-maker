@@ -47,8 +47,8 @@ Windows에서는 `.venv/bin/` 대신 `.venv/Scripts/`를 사용합니다.
 | `template_id(name)` | default/card 또는 기존 한국어 표시 이름을 내부 식별자로 바꿉니다(이전 설정 호환). |
 | `template_values(name)` | 기본 제공 레이아웃 사본을 반환합니다. default/card 별칭도 받으며 값은 engine/templates.py 한 곳에 정의합니다. |
 | `validate_template(values)` | 색·방식 입력 없이 기존 layout()의 1×1 검사로 레이아웃을 검증하고 정규화합니다. 실제 입력의 라벨·칸 수 제약은 layout()이 별도로 검사합니다. |
-| `layout(mode, **입력, labels=True)` | PDF를 쓰지 않고 장 목록과 패치 ID·정수 CMYK·라벨·mm 사각형을 반환합니다. 좌표 원점은 용지 왼쪽 아래입니다. `labels=False`이면 라벨 공간(`LABEL_SPACE_MM`, 6mm)과 4.5pt 검사가 빠지고 패치에 `label`·`label_font_pt` 키가 없습니다. `settings['labels']`에 값이 남습니다. |
-| `engine.work.read_work(path)` | 출력한 매니페스트(schema 1~3)를 읽어 `mode`, `layout()` 인자, 장 번호, 다시 계산한 배치가 매니페스트와 같은지(`matches`)를 반환합니다. 값은 `layout()`의 같은 검사를 거치며 파일은 바꾸지 않습니다. 실패는 `work.*` 또는 기존 입력 오류 코드의 EngineError입니다. schema 1·2는 라벨 표시로 읽습니다. |
+| `layout(mode, **입력, labels=True)` | PDF를 쓰지 않고 장 목록과 패치 ID·정수 CMYK·라벨·mm 사각형을 반환합니다. 좌표 원점은 용지 왼쪽 아래입니다. `labels=False`이면 라벨 공간(`LABEL_SPACE_MM`, 6mm)과 4.5pt 검사가 빠지고 패치에 `label`·`label_font_pt` 키가 없습니다. `settings['labels']`에 값이 남습니다. `mode`는 `grid`·`ramp`·`chroma`·`strength`(`engine.MODES`)이고, 방식별 숫자 입력은 `engine.MODE_INPUTS`에 있습니다. 채도·농도 값 계산은 `engine.scaled(mode, cmyk, percent)`입니다(DESIGN.md 3.7). |
+| `engine.work.read_work(path)` | 출력한 매니페스트(schema 1~4)를 읽어 `mode`, `layout()` 인자, 장 번호, 다시 계산한 배치가 매니페스트와 같은지(`matches`)를 반환합니다. 값은 `layout()`의 같은 검사를 거치며 파일은 바꾸지 않습니다. 실패는 `work.*` 또는 기존 입력 오류 코드의 EngineError입니다. schema 1·2는 라벨 표시로 읽습니다. |
 | `input_errors(mode, **입력)` | 기존 검사 규칙으로 칸별 EngineError 객체를 반환합니다(예: `cmyk.0`, `paper.0`, `cols`). 여러 칸에 걸친 레이아웃 오류는 `layout()`이 보고합니다. |
 | `patch_label(patch)` | CMYK 한 줄과 기준색/시작/끝 표시를 반환합니다. 패치 ID는 인쇄하지 않습니다. |
 | `file_name(value)` | 사용자 파일 이름을 검사해 기본 이름(끝의 `.pdf` 제거)을 돌려줍니다. 빈 값·None은 자동 이름(None)입니다. 금지 문자·제어 문자, 앞뒤 공백, 끝의 점, Windows 예약 이름, 100자 초과는 `name.*` EngineError로 거부하고 고쳐 쓰지 않습니다. |
@@ -93,6 +93,8 @@ QT_QPA_PLATFORM=offscreen CPM_OFFSCREEN_SMOKE_SETTINGS="$(mktemp -d)" CPM_OFFSCR
 새 매니페스트는 **schema_version 2**입니다. 키 구조는 같지만 라벨 문구·허용 크기·헤더 유무의 출력 계약이 바뀌어 이전 출력과 구분합니다. 버전 2의 verify는 PDF 전체 텍스트의 순서·개수가 매니페스트 및 CMYK로부터 만든 라벨과 같은지 검사하므로 추가 헤더·빠진 중복 라벨도 거부합니다. Helvetica 글꼴, 폭에 맞춘 글자 크기, 폭 초과, 라벨 위치·검정색도 확인합니다. 기존 DeviceCMYK 패치 값·좌표·용지·단일 페이지 검사도 유지합니다.
 
 버전 1의 기존 PDF/매니페스트는 기존 검사를 유지하여 계속 확인할 수 있습니다. 새 출력은 **schema_version 3**이며 버전 2에 `auto_name`(자동 파일명, 2-9)과 `settings.labels`(라벨 표시, 2-10)를 더했습니다. 라벨 표시일 때 버전 2·3은 같은 라벨 검사를 씁니다. `settings.labels`가 false이면 역검사는 텍스트 표시 연산(`Tj`)이 하나도 없고 매니페스트 패치에 라벨 정보가 없는지 확인합니다. ReportLab은 글자가 없어도 빈 `BT/Tf/TL/ET` 머리를 쓰므로 이것은 허용합니다. 알 수 없는 버전은 거부합니다. `tests/fixtures/export_golden.json`의 해시는 버전 2 기준이며, 테스트는 버전 3 매니페스트에서 `auto_name`과 `settings.labels`(true)를 빼고 버전 번호를 2로 바꾼 내용이 그 해시와 같은지 확인합니다. 카드 템플릿은 85.6×54mm, 여백 2mm, 간격 1mm, 패치 18mm입니다.
+
+새 출력은 **schema_version 4**입니다(2-11). 버전 3에 채도·농도 방식(`settings.mode`가 `chroma`·`strength`, `settings.steps`, 패치 `percent`·`raw`·`clamped`)을 더했습니다. 출력 계약(라벨·글꼴·위치)은 버전 3과 같아 역검사도 같습니다. 작업 열기는 버전 3 이하에 채도·농도가 적혀 있으면 `work.format`으로 거부합니다. 골든 해시 비교는 버전 4 매니페스트에서 같은 방법으로 버전 2 내용을 만들어 확인합니다.
 
 
 ## 문구 사전과 오류·경고 (2-6·2-7)

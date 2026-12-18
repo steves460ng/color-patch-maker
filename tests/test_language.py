@@ -78,14 +78,14 @@ def test_next_launch_persistence_without_input_changes(app,tmp_path):
 
 
 @pytest.mark.parametrize('language',['ko','en'])
-@pytest.mark.parametrize('tab',[0,1])
+@pytest.mark.parametrize('tab',[0,1,2,3])
 @pytest.mark.parametrize('state',['default','invalid','generating','completed','failure'])
 def test_language_notice_clearance(app,tmp_path,language,tab,state):
     w=MainWindow(settings_at(tmp_path/'clearance.ini',language))
     try:
         w.setFont(QFont('DejaVu Sans',10));w.resize(1024,720);w.show()
         w.sidebar.tabs.setCurrentIndex(tab)
-        if state=='invalid':widget(w,('grid_cmyk' if tab==0 else 'ramp_start')+'_c').setText('40.5')
+        if state=='invalid':widget(w,['grid_cmyk','ramp_start','chroma_cmyk','strength_cmyk'][tab]+'_c').setText('40.5')
         elif state=='generating':w.controller.output.status(w.t('output.busy'))
         elif state=='completed':w.controller.output.status(w.t('output.success',names='chart_01.pdf\nchart_02.pdf'))
         elif state=='failure':w.controller.output.status(failure_message(PermissionError(),language))

@@ -7,6 +7,7 @@ from color_patch_maker.engine.pdf import verify
 from .dialogs import MessageBox
 from .language import error_text
 from .settings import fields_from_values
+from .sidebar import TAB_MODES
 
 
 class WorkController:
@@ -63,6 +64,9 @@ class WorkController:
         if mode == 'grid':
             texts.update({f'grid_cmyk_{c}': arguments['cmyk'][i] for i, c in enumerate('cmyk')})
             texts.update(grid_step=arguments['step'], grid_cols=arguments['cols'], grid_rows=arguments['rows'])
+        elif mode != 'ramp':
+            texts.update({f'{mode}_cmyk_{c}': arguments['cmyk'][i] for i, c in enumerate('cmyk')})
+            texts.update({f'{mode}_{key}': arguments[key] for key in ('step', 'steps', 'cols')})
         else:
             texts.update({f'ramp_start_{c}': arguments['start'][i] for i, c in enumerate('cmyk')})
             texts.update({f'ramp_end_{c}': arguments['end'][i] for i, c in enumerate('cmyk')})
@@ -79,7 +83,7 @@ class WorkController:
         if mode == 'grid':
             channels.setCurrentText(arguments['channels'])
         labels.setChecked(arguments['labels'])
-        tabs.setCurrentIndex(0 if mode == 'grid' else 1)
+        tabs.setCurrentIndex(TAB_MODES.index(mode))
         del blockers
         self.window.sidebar.set_mode(tabs.currentIndex())
         self.controller.refresh()

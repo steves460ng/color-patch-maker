@@ -9,10 +9,14 @@ from pathlib import Path
 from . import layout
 from .messages import EngineError
 
-SCHEMA_VERSIONS = (1, 2, 3)
+SCHEMA_VERSIONS = (1, 2, 3, 4)
 LAYOUT_FIELDS = ('paper', 'margin', 'gap', 'patch_size')
 MODE_FIELDS = {'grid': ('cmyk', 'channels', 'step', 'cols', 'rows'),
-               'ramp': ('start', 'end', 'count', 'cols')}
+               'ramp': ('start', 'end', 'count', 'cols'),
+               'chroma': ('cmyk', 'step', 'steps', 'cols'),
+               'strength': ('cmyk', 'step', 'steps', 'cols')}
+# Modes added after schema 3; older manifests cannot carry them.
+NEW_MODES = {'chroma': 4, 'strength': 4}
 POSITION_TOLERANCE_MM = 1e-6
 
 
@@ -36,7 +40,7 @@ def read_work(path):
     if type(version) is not int or version not in SCHEMA_VERSIONS or not isinstance(settings, dict):
         raise EngineError('work.format', target='work', value=str(path))
     mode = settings.get('mode')
-    if mode not in MODE_FIELDS:
+    if mode not in MODE_FIELDS or version < NEW_MODES.get(mode, 1):
         raise EngineError('work.format', target='work', value=str(path))
     arguments = {}
     for field in (*MODE_FIELDS[mode], *LAYOUT_FIELDS):

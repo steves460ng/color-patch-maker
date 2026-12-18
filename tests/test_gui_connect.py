@@ -30,7 +30,7 @@ def set_value(w,name,value):
     widget(w,name).setText(str(value))
 
 
-@pytest.mark.parametrize('prefix,tab',[('grid_cmyk',0),('ramp_start',1),('ramp_end',1)])
+@pytest.mark.parametrize('prefix,tab',[('grid_cmyk',0),('ramp_start',1),('ramp_end',1),('chroma_cmyk',2),('strength_cmyk',3)])
 @pytest.mark.parametrize('value',['40.5','40.0','101','-1','','abc'])
 def test_field_errors(window,prefix,tab,value):
     window.sidebar.tabs.setCurrentIndex(tab)
@@ -46,9 +46,11 @@ def test_field_errors(window,prefix,tab,value):
     assert window.controller.document
 
 
-@pytest.mark.parametrize('name,value',[('grid_cols','0'),('grid_step','1.5'),('layout_margin','abc'),('layout_width',''),('ramp_count','1')])
+@pytest.mark.parametrize('name,value',[('grid_cols','0'),('grid_step','1.5'),('layout_margin','abc'),('layout_width',''),('ramp_count','1'),
+                                        ('chroma_step','1.5'),('chroma_steps','0'),('strength_cols','0'),('strength_step','')])
 def test_other_field_errors(window,name,value):
-    if name.startswith('ramp'): window.sidebar.tabs.setCurrentIndex(1)
+    for tab,prefix in enumerate(('grid','ramp','chroma','strength')):
+        if name.startswith(prefix+'_'): window.sidebar.tabs.setCurrentIndex(tab)
     set_value(window,name,value)
     assert widget(window,name+'_error').text() and not window.preview.paper.patches
 
@@ -98,7 +100,8 @@ def test_paging_and_input_reset(window):
     assert c.page_index==0 and not widget(window,'previous_page_button').isEnabled()
 
 
-@pytest.mark.parametrize('tab,button,prefix',[(0,'use_as_base_button','grid_cmyk'),(1,'use_as_start_button','ramp_start'),(1,'use_as_end_button','ramp_end')])
+@pytest.mark.parametrize('tab,button,prefix',[(0,'use_as_base_button','grid_cmyk'),(1,'use_as_start_button','ramp_start'),(1,'use_as_end_button','ramp_end'),
+                                              (2,'use_as_base_button','chroma_cmyk'),(3,'use_as_base_button','strength_cmyk')])
 def test_click_and_apply(window,app,tab,button,prefix):
     window.sidebar.tabs.setCurrentIndex(tab);app.processEvents()
     paper=window.preview.paper

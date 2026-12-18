@@ -50,10 +50,32 @@ def color_name(c):
     return '_'.join(f'{k}{v}' for k, v in zip('CMYK', c))
 
 
+MODES = ('grid', 'ramp', 'chroma', 'strength')
+# Ratio modes (DESIGN.md 3.7): the input color sets the direction of change.
+SCALE_MODES = ('chroma', 'strength')
+
+
+def half_up(numerator, denominator):
+    """Round a non-negative fraction to an integer, 0.5 up, without floats."""
+    return (2 * numerator + denominator) // (2 * denominator)
+
+
+def scaled(mode, cmyk, percent):
+    """Unclamped CMYK at percent of the input (DESIGN.md 3.7).
+
+    chroma: K and the gray component g = min(C, M, Y) stay; C-g, M-g, Y-g scale.
+    strength: all four channels scale together.
+    """
+    if mode == 'chroma':
+        gray = min(cmyk[:3])
+        return [half_up(100 * gray + (v - gray) * percent, 100) for v in cmyk[:3]] + [cmyk[3]]
+    return [half_up(v * percent, 100) for v in cmyk]
+
+
 def layout(mode, *, cmyk=None, start=None, end=None, channels='CM', step=1,
-           cols=None, rows=7, count=None, paper=(305, 505), margin=20, gap=3,
+           cols=None, rows=7, count=None, steps=3, paper=(305, 505), margin=20, gap=3,
            patch_size=None, labels=True):
-    if mode not in ('grid', 'ramp'):
+    if mode not in MODES:
         raise EngineError('input.mode', target='mode', value=mode)
     if not isinstance(labels, bool):
         raise EngineError('input.labels', target='labels', value=labels)
@@ -84,13 +106,34 @@ def layout(mode, *, cmyk=None, start=None, end=None, channels='CM', step=1,
                                     clamped=raw != values, reference=(c == (cols-1)//2 and r == (rows-1)//2)))
         settings.update(cmyk=cmyk, channels=channels, step=step, cols=cols, rows=rows)
         stem = f'{color_name(cmyk)}_{channels}_s{step}'
+    elif mode in SCALE_MODES:
+        cmyk = color(cmyk)
+        step, steps = integer(step, 'step', 1), integer(steps, 'steps', 1)
+        if step * steps > 100:
+            raise EngineError('input.scale_floor', target='step', value=dict(step=step, steps=steps))
+        if mode == 'chroma' and max(cmyk[:3]) == min(cmyk[:3]):
+            raise EngineError('input.no_chroma', target='cmyk', value=cmyk)
+        if mode == 'strength' and not any(cmyk):
+            raise EngineError('input.no_ink', target='cmyk', value=cmyk)
+        count = 2 * steps + 1
+        # Auto keeps the whole axis on one line when the patch size is automatic.
+        auto_line = cols in (None, 'auto') and size is None
+        cols = integer(count if auto_line else ramp_columns(cols, size, width, gap), 'cols', 1)
+        rows = (count + cols - 1) // cols
+        for i in range(count):
+            percent = 100 + (i - steps) * step
+            raw = scaled(mode, cmyk, percent)
+            values = [min(100, v) for v in raw]
+            patches.append(dict(id=f'{percent}%', percent=percent, cmyk=values, raw=raw,
+                                clamped=raw != values, reference=percent == 100))
+        settings.update(cmyk=cmyk, step=step, steps=steps, cols=cols)
+        stem = f'{color_name(cmyk)}_{mode}_s{step}_n{count}'
     else:
         start, end = color(start), color(end)
         if start == end:
             raise EngineError('input.identical_endpoints', target='from/to', value=dict(start=start, end=end))
         count = integer(count, 'count', 2)
-        auto_cols = 7 if size is None else capacity(width + gap, size + gap)
-        cols = integer(auto_cols if cols in (None, 'auto') else cols, 'cols', 1)
+        cols = integer(ramp_columns(cols, size, width, gap), 'cols', 1)
         rows = (count + cols - 1) // cols
         for i in range(count):
             values = [(2 * (a * (count-1) + (b-a)*i) + count-1) // (2*(count-1)) for a, b in zip(start, end)]
@@ -106,7 +149,7 @@ def layout(mode, *, cmyk=None, start=None, end=None, channels='CM', step=1,
     capacity_y = rows if automatic else capacity(height + gap, size + label_space + gap)
     if min(capacity_x, capacity_y) < 1:
         raise EngineError('layout.patch_fit', target='patch_size', value=size)
-    if mode == 'ramp' and cols > capacity_x:
+    if mode != 'grid' and cols > capacity_x:
         raise EngineError('layout.columns', target='cols', value=cols, maximum=capacity_x)
     pages = []
     for top in range(0, rows, capacity_y):
@@ -132,6 +175,13 @@ def layout(mode, *, cmyk=None, start=None, end=None, channels='CM', step=1,
                 warnings=[Message("warning.clamped", count=sum(p.get("clamped", False) for p in patches))] if any(p.get('clamped') for p in patches) else [])
 
 
+def ramp_columns(cols, size, width, gap):
+    """Row-wise modes: auto is 7 with auto size, otherwise as many as fit on one line."""
+    if cols not in (None, 'auto'):
+        return cols
+    return 7 if size is None else capacity(width + gap, size + gap)
+
+
 def input_errors(mode, **values):
     """Return field-keyed errors using the same scalar validators as layout().
 
@@ -145,7 +195,7 @@ def input_errors(mode, **values):
         except ValueError as exc:
             exc.target = key
             errors[key] = exc
-    for key in (('cmyk',) if mode == 'grid' else ('start', 'end')):
+    for key in (('start', 'end') if mode == 'ramp' else ('cmyk',)):
         for i, value in enumerate(values[key]):
             check(f'{key}.{i}', integer, value, 'CMYK'[i], 0, 100)
     for i, value in enumerate(values['paper']):
@@ -154,11 +204,16 @@ def input_errors(mode, **values):
         check(key, number, values[key], key)
     if values['patch_size'] is not None:
         check('patch_size', number, values['patch_size'], 'patch-size', 5)
-    for key in (('step', 'cols', 'rows') if mode == 'grid' else ('count', 'cols')):
-        if key == 'cols' and mode == 'ramp' and values[key] == 'auto':
+    for key in MODE_INPUTS[mode]:
+        if key == 'cols' and mode != 'grid' and values[key] == 'auto':
             continue
         check(key, integer, values[key], key, 2 if key == 'count' else 1)
     return errors
+
+
+# Per-mode scalar inputs, in screen order; the color inputs are separate.
+MODE_INPUTS = {'grid': ('step', 'cols', 'rows'), 'ramp': ('count', 'cols'),
+               'chroma': ('step', 'steps', 'cols'), 'strength': ('step', 'steps', 'cols')}
 
 
 MAX_NAME_LENGTH = 100

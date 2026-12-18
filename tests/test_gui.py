@@ -60,7 +60,7 @@ def test_tabs_and_disclosure(window,app):
 
 
 @pytest.mark.parametrize('size',[(1024,720),(1600,900)])
-@pytest.mark.parametrize('mode',[0,1])
+@pytest.mark.parametrize('mode',[0,1,2,3])
 def test_geometry_and_fixed_regions(window,app,size,mode):
     window.resize(*size);s=window.sidebar;s.tabs.setCurrentIndex(mode)
     s.layout_toggle.setChecked(True);app.processEvents()
@@ -109,7 +109,7 @@ runpy.run_module('color_patch_maker.gui',run_name='__main__')
     assert result.returncode==0,result.stderr
 
 
-@pytest.mark.parametrize('mode', [0, 1])
+@pytest.mark.parametrize('mode', [0, 1, 2, 3])
 def test_collapsed_warnings_visible_and_error_growth(window, app, mode):
     window.resize(1024, 720)
     s = window.sidebar
@@ -123,7 +123,7 @@ def test_collapsed_warnings_visible_and_error_growth(window, app, mode):
     assert viewport.rect().contains(visible_rect(warnings))
     footer = window.findChild(QWidget, 'output_footer')
     fixed = (s.tabs.geometry(), footer.geometry(), s.scroll.geometry())
-    prefix = 'grid_cmyk' if mode == 0 else 'ramp_start'
+    prefix = ['grid_cmyk', 'ramp_start', 'chroma_cmyk', 'strength_cmyk'][mode]
     errors = [window.findChild(QLabel, f'{prefix}_{c}_error') for c in 'cmyk']
     fields = [window.findChild(QWidget, f'{prefix}_{c}') for c in 'cmyk']
     positions = [field.geometry() for field in fields]
@@ -159,11 +159,11 @@ def test_tab_switch_preserves_shared_geometry(window, app, size, expanded):
     original = geometry()
     first = window.findChild(QWidget, 'grid_cmyk_c')
     first_position = first.mapTo(s, first.rect().topLeft())
-    for mode in [1, 0, 1, 0]:
+    for mode in [1, 0, 2, 3, 1, 0]:
         s.tabs.setCurrentIndex(mode)
         app.processEvents(); QTest.qWait(30)
         assert geometry() == original
-        current = window.findChild(QWidget, 'ramp_start_c' if mode else 'grid_cmyk_c')
+        current = window.findChild(QWidget, ['grid_cmyk_c', 'ramp_start_c', 'chroma_cmyk_c', 'strength_cmyk_c'][mode])
         assert current.mapTo(s, current.rect().topLeft()) == first_position
 
 
