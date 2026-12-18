@@ -295,23 +295,31 @@ def test_open_chroma_work(window, app, tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize('language', ['ko', 'en'])
-@pytest.mark.parametrize('family', ['DejaVu Sans', 'Noto Sans CJK KR'])
-def test_scale_panels_not_taller_than_ramp(app, tmp_path, language, family):
-    """All mode pages share the tallest page's height; keep the new panels well below the ramp panel.
+@pytest.mark.parametrize('wide', [False, True])
+def test_scale_panels_fit_like_ramp(app, tmp_path, language, wide):
+    """All mode pages share the largest page's size, so the new panels must not be the largest.
 
-    Headroom covers wider Windows fonts, where a long hint wraps into extra lines: the first
-    version left 15 px here and grew the shared stack on Windows CI (notice clearance < 16 px).
+    `wide` imitates the Windows CI fallback font (about 12 px per character): with it the first
+    English version ("Steps each side" in a three-field row, 18 px tab padding) made the settings
+    wider than the viewport and the four tabs wider than the tab bar.
     """
-    from PySide6.QtGui import QFont
     settings = QSettings(str(tmp_path / f'{language}.ini'), QSettings.Format.IniFormat)
     settings.setValue('language', language)
     w = MainWindow(settings)
     try:
-        w.setFont(QFont(family, 10)); w.resize(1024, 720); w.show(); app.processEvents()
+        if wide:
+            w.setStyleSheet(w.styleSheet() + "QWidget { font-family: 'DejaVu Sans Mono'; font-size: 20px; }")
+        w.resize(1024, 720); w.show(); app.processEvents()
+        tabs = w.sidebar.tabs
+        for index in [*range(tabs.count()), 0]:  # polish every page with the current style
+            tabs.setCurrentIndex(index); app.processEvents()
         stack = w.sidebar.mode_panels
-        heights = [stack.widget(i).heightForWidth(stack.width()) if stack.widget(i).hasHeightForWidth()
-                   else stack.widget(i).sizeHint().height() for i in range(stack.count())]
+        pages = [stack.widget(i) for i in range(stack.count())]
+        widths = [page.minimumSizeHint().width() for page in pages]
+        assert max(widths[2:]) <= widths[1], widths
+        heights = [page.heightForWidth(stack.width()) if page.hasHeightForWidth() else page.sizeHint().height() for page in pages]
         assert max(heights[2:]) + 30 <= heights[1], heights
+        assert sum(tabs.tabSizeHint(i).width() for i in range(tabs.count())) <= tabs.width()
         assert wid(w, 'chroma_cols').toolTip() and wid(w, 'strength_cols').toolTip()
     finally:
         w.close()

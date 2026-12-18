@@ -69,9 +69,9 @@ Keeps the base color in the middle and spreads lower and higher ratios of it on 
 
 - **Chroma:** keeps the gray component (the lowest of C, M and Y) and K, and scales only the remaining color component. Use it when the hue is right but the color looks too dull or too vivid.
 - **Strength:** scales C, M, Y and K by the same ratio. Use it when the color is right but too strong or too light. Lightness changes too.
-- Step: any whole number from 1% (10% by default). Steps each side: 3 by default (7 patches, 70% to 130%).
+- Step: any whole number from 1% (10% by default). Per side: 3 steps by default (7 patches, 70% to 130%).
 
-Example: C40 M70 Y20 K0, step 10%, 3 steps each side
+Example: C40 M70 Y20 K0, step 10%, 3 per side
 
 | Ratio | 70% | 80% | 90% | 100% | 110% | 120% | 130% |
 | --- | --- | --- | --- | --- | --- | --- | --- |
