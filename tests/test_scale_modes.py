@@ -308,6 +308,9 @@ def test_scale_panels_fit_like_ramp(app, tmp_path, language, wide):
     w = MainWindow(settings)
     try:
         if wide:
+            from PySide6.QtGui import QFontDatabase
+            if 'DejaVu Sans Mono' not in QFontDatabase.families():
+                pytest.skip('wide-font stand-in needs DejaVu Sans Mono; real fonts are checked by wide=False')
             w.setStyleSheet(w.styleSheet() + "QWidget { font-family: 'DejaVu Sans Mono'; font-size: 20px; }")
         w.resize(1024, 720); w.show(); app.processEvents()
         tabs = w.sidebar.tabs
