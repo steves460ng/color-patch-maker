@@ -77,23 +77,33 @@ def test_next_launch_persistence_without_input_changes(app,tmp_path):
     finally:restored.close()
 
 
+def clearance_report(w,rect):
+    """Geometry for a failed notice-clearance check (CI prints only this line)."""
+    s=w.sidebar;stack=s.mode_panels
+    pages=[stack.widget(i).heightForWidth(stack.width()) if stack.widget(i).hasHeightForWidth() else stack.widget(i).sizeHint().height() for i in range(stack.count())]
+    parts={n:widget(w,n).height() for n in ('mode_panels','layout_section','selected_panel','warnings_panel','output_footer')}
+    return (f'viewport={s.scroll.viewport().height()} notice_bottom={rect.bottom()} tabs={s.tabs.height()}/{s.tabs.sizeHint().height()} '
+            f'tab_widths={[s.tabs.tabRect(i).width() for i in range(s.tabs.count())]} pages={pages} parts={parts} '
+            f'body={s.scroll.widget().width()}x{s.scroll.widget().height()} font={w.font().family()}/{w.font().pointSizeF()}')
+
+
 @pytest.mark.parametrize('language',['ko','en'])
-@pytest.mark.parametrize('tab',[0,1])
+@pytest.mark.parametrize('tab',[0,1,2,3])
 @pytest.mark.parametrize('state',['default','invalid','generating','completed','failure'])
 def test_language_notice_clearance(app,tmp_path,language,tab,state):
     w=MainWindow(settings_at(tmp_path/'clearance.ini',language))
     try:
         w.setFont(QFont('DejaVu Sans',10));w.resize(1024,720);w.show()
         w.sidebar.tabs.setCurrentIndex(tab)
-        if state=='invalid':widget(w,('grid_cmyk' if tab==0 else 'ramp_start')+'_c').setText('40.5')
+        if state=='invalid':widget(w,['grid_cmyk','ramp_start','chroma_cmyk','strength_cmyk'][tab]+'_c').setText('40.5')
         elif state=='generating':w.controller.output.status(w.t('output.busy'))
         elif state=='completed':w.controller.output.status(w.t('output.success',names='chart_01.pdf\nchart_02.pdf'))
         elif state=='failure':w.controller.output.status(failure_message(PermissionError(),language))
         app.processEvents();QTest.qWait(30)
         panel=widget(w,'warnings_panel');viewport=w.sidebar.scroll.viewport()
         rect=panel.rect().translated(panel.mapTo(viewport,panel.rect().topLeft()))
-        assert viewport.rect().contains(rect)
-        assert viewport.height()-rect.bottom()-1>=16
+        assert viewport.rect().contains(rect),clearance_report(w,rect)
+        assert viewport.height()-rect.bottom()-1>=16,clearance_report(w,rect)
         assert w.sidebar.scroll.verticalScrollBar().value()==0
         assert w.size().width()==1024 and w.size().height()==720
         if language=='en':

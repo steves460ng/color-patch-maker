@@ -103,7 +103,7 @@
       "bad"
     ],
     "kwargs": {},
-    "text": "방식은 grid 또는 ramp여야 합니다."
+    "text": "방식은 grid, ramp, chroma, strength 중 하나여야 합니다."
   },
   {
     "code": "input.paper_count",
@@ -367,5 +367,55 @@
     ],
     "kwargs": {},
     "text": "템플릿: 용지 가로·세로 두 값이 필요합니다."
+  },
+  {
+    "code": "input.scale_floor",
+    "function": "layout",
+    "args": [
+      "chroma"
+    ],
+    "kwargs": {
+      "cmyk": [
+        40,
+        70,
+        20,
+        0
+      ],
+      "step": 30,
+      "steps": 4
+    },
+    "text": "step: 간격 × 한쪽 칸 수가 100을 넘습니다. 가장 낮은 비율이 0% 이상이 되도록 줄이세요."
+  },
+  {
+    "code": "input.no_chroma",
+    "function": "layout",
+    "args": [
+      "chroma"
+    ],
+    "kwargs": {
+      "cmyk": [
+        30,
+        30,
+        30,
+        10
+      ]
+    },
+    "text": "cmyk: C·M·Y가 모두 같아 바꿀 색 성분이 없습니다. 농도를 쓰거나 기준색을 바꾸세요."
+  },
+  {
+    "code": "input.no_ink",
+    "function": "layout",
+    "args": [
+      "strength"
+    ],
+    "kwargs": {
+      "cmyk": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "text": "cmyk: 네 값이 모두 0이라 바꿀 값이 없습니다."
   }
 ]

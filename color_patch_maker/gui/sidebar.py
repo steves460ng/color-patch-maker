@@ -1,5 +1,6 @@
 """Settings widgets with stable names for future controller connections."""
 from .settings import DEFAULTS
+from color_patch_maker.engine import MODES
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
@@ -75,6 +76,9 @@ class StatusText(QPlainTextEdit):
         return self.toPlainText()
 
 
+TAB_MODES = MODES  # Tab order: grid, ramp, chroma, strength.
+
+
 class Sidebar(QWidget):
     def __init__(self, translate):
         super().__init__()
@@ -86,8 +90,8 @@ class Sidebar(QWidget):
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
         self.tabs = named(QTabBar(), 'mode_tabs')
-        self.tabs.addTab(self.t('mode.grid'))
-        self.tabs.addTab(self.t('mode.ramp'))
+        for title in (self.t('mode.grid'), self.t('mode.ramp'), self.t('mode.chroma'), self.t('mode.strength')):
+            self.tabs.addTab(title)
         self.tabs.setExpanding(True)
         self.tabs.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         outer.addWidget(self.tabs)
@@ -115,9 +119,11 @@ class Sidebar(QWidget):
         self.row(ramp, [(self.t('ramp.count'), 'ramp_count', '11'), (self.t('layout.columns_label'), 'ramp_cols', 'auto')])
         ramp.addWidget(label(self.t('ramp.auto_hint'), 'ramp_auto_hint'))
         ramp.addStretch()
+        self.chroma_panel = self.scale_panel('chroma')
+        self.strength_panel = self.scale_panel('strength')
         self.mode_panels = named(StableStack(), 'mode_panels')
         self.mode_panels.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
-        for panel in (self.grid_panel, self.ramp_panel):
+        for panel in (self.grid_panel, self.ramp_panel, self.chroma_panel, self.strength_panel):
             page = QWidget()
             page_layout = QVBoxLayout(page)
             page_layout.setContentsMargins(0, 0, 0, 0)
@@ -285,9 +291,27 @@ class Sidebar(QWidget):
         parent.addWidget(QLabel(title))
         self.row(parent, [(c, f'{prefix}_{c.lower()}', str(v)) for c, v in zip('CMYK', values)])
 
+    def scale_panel(self, mode):
+        """Chroma/strength settings (DESIGN.md 3.7): base color, ratio step, steps each side."""
+        chroma = mode == 'chroma'
+        panel, box = self.group(self.t('scale.chroma_title' if chroma else 'scale.strength_title'), f'{mode}_panel')
+        self.cmyk(box, self.t('grid.base'), f'{mode}_cmyk', (40, 70, 20, 0))
+        self.row(box, [(self.t('scale.step'), f'{mode}_step', '10'), (self.t('scale.steps'), f'{mode}_steps', '3'),
+                       (self.t('layout.columns_label'), f'{mode}_cols', 'auto')])
+        # Short hint: these panels must not be taller than the ramp panel (shared stack height).
+        box.addWidget(label(self.t('scale.chroma_hint' if chroma else 'scale.strength_hint'), f'{mode}_hint'))
+        panel.findChild(QLineEdit, f'{mode}_cols').setToolTip(self.t('scale.auto_hint'))
+        box.addStretch()
+        return panel
+
+    @property
+    def mode(self):
+        return TAB_MODES[self.tabs.currentIndex()]
+
     def set_mode(self, index):
         self.mode_panels.setCurrentIndex(index)
-        self.selection_actions.setCurrentIndex(index)
+        # Ramp picks a start and an end; every other mode picks one base color.
+        self.selection_actions.setCurrentIndex(1 if TAB_MODES[index] == 'ramp' else 0)
 
     def toggle_layout(self, expanded):
         self.layout_fields.setVisible(expanded)

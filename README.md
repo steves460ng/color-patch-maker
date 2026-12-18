@@ -32,7 +32,7 @@ The interface follows your system language: Korean on Korean systems, English ot
 4. Compare it with the physical sample and pick the closest patch.
 5. Use that value, or click the patch in the preview to make it the new starting point and print again.
 
-## Two patch modes
+## Four patch modes
 
 ### Two-channel grid
 
@@ -63,6 +63,23 @@ Example: C40 M70 Y20 K0 → C30 M75 Y30 K5, 11 patches
   <img src="docs/ui/screens/en/1600x900-ramp.png" width="100%" alt="Start–end ramp preview">
 </p>
 
+### Chroma and strength
+
+Keeps the base color in the middle and spreads lower and higher ratios of it on both sides. One sheet compares "duller or more vivid" or "lighter or stronger" without working out an end color first. Chroma and strength have their own tabs.
+
+- **Chroma:** keeps the gray component (the lowest of C, M and Y) and K, and scales only the remaining color component. Use it when the hue is right but the color looks too dull or too vivid.
+- **Strength:** scales C, M, Y and K by the same ratio. Use it when the color is right but too strong or too light. Lightness changes too.
+- Step: any whole number from 1% (10% by default). Per side: 3 steps by default (7 patches, 70% to 130%).
+
+Example: C40 M70 Y20 K0, step 10%, 3 per side
+
+| Ratio | 70% | 80% | 90% | 100% | 110% | 120% | 130% |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Chroma | C34 M55 Y20 K0 | C36 M60 Y20 K0 | C38 M65 Y20 K0 | C40 M70 Y20 K0 | C42 M75 Y20 K0 | C44 M80 Y20 K0 | C46 M85 Y20 K0 |
+| Strength | C28 M49 Y14 K0 | C32 M56 Y16 K0 | C36 M63 Y18 K0 | C40 M70 Y20 K0 | C44 M77 Y22 K0 | C48 M84 Y24 K0 | C52 M91 Y26 K0 |
+
+The values are calculated on CMYK numbers, so the visible change may not be even. Values above 100 are held at 100 with a warning; the ratio between channels then breaks, and the hue may shift slightly.
+
 ## Output built for the print shop
 
 - **Whole-number CMYK only.** The printer outputs whole numbers, so every patch value and label is a whole number. Decimals are rejected with a message, never rounded.
@@ -70,14 +87,14 @@ Example: C40 M70 Y20 K0 → C30 M75 Y30 K5, 11 patches
 - **Every patch is labeled with its CMYK value,** ready to read off the print. The base color and the ramp's start and end are marked. To fit more patches on small media, turn off **Show patch labels** under Layout: patches can then shrink to 5 mm (on a card, 10 mm patches fit 28 per card instead of 8). The print then carries no values, so look them up with **File → Open work…**.
 - **Colors are saved as vectors and checked again.** Every patch is written as a DeviceCMYK vector, and the PDF is read back to confirm the values and positions.
 - **Existing files are never overwritten.** File names carry the input values (for example `C40_M70_Y20_K0_CM_s1.pdf`), and `_v2` is added if the name is taken. To use your own name, type it in the file name box above **Create PDFs**; leave it blank for the automatic name. Names Windows can't use (such as `a:b` or `CON`) are flagged instead of changed.
-- **Values beyond 0–100% are held at 0 and 100.** If the edge of a grid goes out of range, you get a warning, and patches that end up with the same value are still printed.
+- **Values beyond 0–100% are held at 0 and 100.** If the edge of a grid or the high side of chroma or strength goes out of range, you get a warning, and patches that end up with the same value are still printed.
 
 ## The window
 
 | Area | What it does |
 | --- | --- |
 | Menu bar | **File → Open work…** reopens an earlier output. The sheet size and the language selector sit at the right end. |
-| Mode tabs | Switch between the two-channel grid and the start–end ramp. Each tab keeps its own inputs. |
+| Mode tabs | Switch between Grid (two-channel grid), Ramp (start–end ramp), Chroma and Strength. Each tab keeps its own inputs. |
 | Settings | Enter CMYK, step and patch counts. Invalid values are flagged right under the field. |
 | Layout | Set the sheet (305×505 mm by default), margin (20 mm by default), patch size (auto or mm), patch spacing and whether patch labels are printed. |
 | Preview | Shows the patch layout at the sheet's true proportions, with page buttons when the output spans several sheets. |

@@ -72,7 +72,7 @@ class MainWindow(QMainWindow):
             QGroupBox { font-weight: bold; border: 1px solid #c5cbd2;
                         border-radius: 5px; margin-top: 7px; padding-top: 5px; }
             QGroupBox::title { subcontrol-origin: margin; left: 9px; }
-            QTabBar::tab { padding: 10px 18px; }
+            QTabBar::tab { padding: 10px 10px; }
             QScrollArea { border: none; }
             QPushButton { min-height: 28px; }
         ''')

@@ -174,7 +174,7 @@ def write(tmp_path, name, data):
     (lambda m: m['settings'].pop('rows'), 'work.missing'),
     (lambda m: m['settings'].pop('patch_size'), 'work.missing'),
     (lambda m: m['settings'].update(mode='other'), 'work.format'),
-    (lambda m: m.update(schema_version=4), 'work.format'),
+    (lambda m: m.update(schema_version=5), 'work.format'),
     (lambda m: m.update(schema_version='3'), 'work.format'),
     (lambda m: m.pop('settings'), 'work.format'),
     (lambda m: m['settings'].update(labels='false'), 'input.labels'),

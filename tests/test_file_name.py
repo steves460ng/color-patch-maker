@@ -53,7 +53,7 @@ def test_named_export_split_collision_and_manifest(tmp_path):
     assert all(Path(p).read_bytes() == data for p, data in before.items())
     for pdf, manifest in zip(second[::2], second[1::2]):
         data = json.loads(Path(manifest).read_text(encoding='utf-8'))
-        assert data['schema_version'] == 3 and data['auto_name'] == doc['stem'] == 'C40_M70_Y20_K0_CM_s1'
+        assert data['schema_version'] == 4 and data['auto_name'] == doc['stem'] == 'C40_M70_Y20_K0_CM_s1'
         assert verify(pdf, manifest)
     # Blank keeps the automatic name.
     assert [Path(p).name for p in export(doc, tmp_path / 'auto', '')[::2]][0] == 'C40_M70_Y20_K0_CM_s1_01.pdf'
@@ -74,7 +74,7 @@ def test_schema_2_manifest_still_verifies(tmp_path):
     old = tmp_path / 'old.json'
     old.write_text(json.dumps(manifest), encoding='utf-8')
     assert verify(files[0], old)
-    manifest['schema_version'] = 4
+    manifest['schema_version'] = 5
     old.write_text(json.dumps(manifest), encoding='utf-8')
     with pytest.raises(EngineError):
         verify(files[0], old)

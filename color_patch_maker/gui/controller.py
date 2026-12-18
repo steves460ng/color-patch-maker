@@ -3,7 +3,7 @@ from .language import error_text
 from color_patch_maker.engine.messages import Message
 from PySide6.QtCore import QSignalBlocker
 from PySide6.QtWidgets import QWidget, QLineEdit
-from color_patch_maker.engine import input_errors, layout, output_names, file_name
+from color_patch_maker.engine import input_errors, layout, output_names, file_name, MODE_INPUTS
 from .preview import screen_color
 from .output import OutputController
 from .templates import TemplateController
@@ -28,7 +28,9 @@ class Controller:
         self.widget('previous_page_button').clicked.connect(lambda: self.change_page(-1))
         self.widget('next_page_button').clicked.connect(lambda: self.change_page(1))
         window.preview.paper.patch_clicked.connect(self.select)
-        for name, prefix in [('use_as_base_button','grid_cmyk'),('use_as_start_button','ramp_start'),('use_as_end_button','ramp_end')]:
+        # The base button fills the current tab's base color (grid, chroma or strength).
+        self.widget('use_as_base_button').clicked.connect(lambda: self.apply_selection(f'{self.window.sidebar.mode}_cmyk'))
+        for name, prefix in [('use_as_start_button','ramp_start'),('use_as_end_button','ramp_end')]:
             self.widget(name).clicked.connect(lambda checked=False, p=prefix: self.apply_selection(p))
         self.templates = TemplateController(self)
         self.refresh()
@@ -38,12 +40,12 @@ class Controller:
         return self.window.findChild(QWidget, name)
 
     def inputs(self):
-        mode = 'grid' if self.window.sidebar.tabs.currentIndex() == 0 else 'ramp'
+        mode = self.window.sidebar.mode
         mapping = {'paper.0':'layout_width','paper.1':'layout_height','margin':'layout_margin',
                    'gap':'layout_gap','patch_size':'layout_patch_size'}
-        for argument, prefix in ([('cmyk','grid_cmyk')] if mode == 'grid' else [('start','ramp_start'),('end','ramp_end')]):
+        for argument, prefix in ([('start','ramp_start'),('end','ramp_end')] if mode == 'ramp' else [('cmyk',f'{mode}_cmyk')]):
             mapping.update({f'{argument}.{i}':f'{prefix}_{c}' for i,c in enumerate('cmyk')})
-        mapping.update({k:f'{mode}_{k}' for k in (('step','cols','rows') if mode == 'grid' else ('count','cols'))})
+        mapping.update({k:f'{mode}_{k}' for k in MODE_INPUTS[mode]})
         args = {}
         for key, name in mapping.items():
             value = self.widget(name).text()
