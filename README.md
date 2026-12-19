@@ -113,7 +113,11 @@ Choose **File → Open work…** (Ctrl+O) and pick the `.json` file saved next t
 
 ## What's new
 
-**December 2026**
+**0.2.0**
+- **New Chroma and Strength tabs.** Keep the base color in the middle and compare duller or more vivid (chroma), or lighter or stronger (strength), versions on one sheet.
+- The tabs now have short names: **Grid, Ramp, Chroma, Strength**.
+
+**0.1.0 (December 2026)**
 - **Choose the file name** when saving. Leave it blank to keep the automatic name.
 - **Turn off patch labels** to fit more, smaller patches (down to 5 mm) on small media such as cards.
 - **File → Open work…** reopens an earlier PDF's settings from its `.json` file, so you can read the values of unlabeled patches or carry on from that run.
