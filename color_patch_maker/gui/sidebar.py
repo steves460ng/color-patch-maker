@@ -14,6 +14,18 @@ def named(widget, name):
     return widget
 
 
+class WheelSafeComboBox(QComboBox):
+    """Leave the wheel to the parent so scrolling past never changes the option."""
+    def wheelEvent(self, event):
+        event.ignore()
+
+
+class WheelSafeTabBar(QTabBar):
+    """Mode tabs change by click or keyboard only, never by the wheel."""
+    def wheelEvent(self, event):
+        event.ignore()
+
+
 def label(text, name):
     result = named(QLabel(text), name)
     result.setWordWrap(True)
@@ -89,7 +101,7 @@ class Sidebar(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
-        self.tabs = named(QTabBar(), 'mode_tabs')
+        self.tabs = named(WheelSafeTabBar(), 'mode_tabs')
         for title in (self.t('mode.grid'), self.t('mode.ramp'), self.t('mode.chroma'), self.t('mode.strength')):
             self.tabs.addTab(title)
         self.tabs.setExpanding(True)
@@ -108,7 +120,7 @@ class Sidebar(QWidget):
         content.setSpacing(4)
         self.grid_panel, grid = self.group(self.t('grid.title'), 'grid_panel')
         self.cmyk(grid, self.t('grid.base'), 'grid_cmyk', (40, 70, 20, 0))
-        channel = named(QComboBox(), 'grid_channels')
+        channel = named(WheelSafeComboBox(), 'grid_channels')
         channel.addItems(['CM', 'CY', 'CK', 'MY', 'MK', 'YK'])
         self.row(grid, [(self.t('grid.channels'), 'grid_channels', channel), (self.t('grid.step'), 'grid_step', '1')])
         self.row(grid, [(self.t('layout.columns_label'), 'grid_cols', '7'), (self.t('grid.rows'), 'grid_rows', '7')])
@@ -148,7 +160,7 @@ class Sidebar(QWidget):
         self.layout_fields = named(QWidget(), 'layout_fields')
         fields = QVBoxLayout(self.layout_fields)
         fields.setContentsMargins(0, 0, 0, 0)
-        templates = named(QComboBox(), 'layout_template')
+        templates = named(WheelSafeComboBox(), 'layout_template')
         fields.addWidget(templates)
         self.focus_widgets.append(templates)
         actions = QHBoxLayout()
