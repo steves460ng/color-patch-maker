@@ -5,8 +5,8 @@ from PySide6.QtGui import QIcon, QAction, QKeySequence
 from .settings import restore, save
 from .language import normalize_preference, resolve_language, translator
 from color_patch_maker.engine.messages import t
-from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox
-from .sidebar import Sidebar, named
+from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel
+from .sidebar import Sidebar, WheelSafeComboBox, named
 from .preview import Preview
 from .controller import Controller
 from .work import WorkController
@@ -46,7 +46,7 @@ class MainWindow(QMainWindow):
         header = QHBoxLayout(corner)
         header.setContentsMargins(0, 0, 8, 0)
         header.addWidget(named(QLabel('–'), 'paper_info'))
-        self.language_combo = named(QComboBox(), 'language_selector')
+        self.language_combo = named(WheelSafeComboBox(), 'language_selector')
         self.language_combo.setAccessibleName(self.t('language.title'))
         self.language_combo.addItem(self.t('language.auto'), 'auto')
         self.language_combo.addItem(t('language.ko', 'ko'), 'ko')
