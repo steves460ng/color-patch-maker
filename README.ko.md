@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/steves460ng/color-patch-maker/releases/latest"><b>Windows용 내려받기</b></a> · Windows 10/11 x64 · ZIP 약 63MB
+  <a href="https://github.com/steves460ng/color-patch-maker/releases/latest"><b>Windows용 내려받기</b></a> · Windows 10/11 x64 · ZIP 약 59MB
 </p>
 
 <p align="center">
@@ -70,6 +70,7 @@
 - **채도:** 회색 성분(C·M·Y 중 가장 작은 값)과 K는 그대로 두고, 나머지 색 성분만 비율대로 줄이거나 늘립니다. "색상은 맞는데 탁하다·선명하다"고 느낄 때 씁니다.
 - **농도:** C·M·Y·K 네 값을 같은 비율로 바꿉니다. "색은 맞는데 진하다·연하다"고 느낄 때 씁니다. 밝기도 함께 바뀝니다.
 - 간격: 1%부터 원하는 정수(기본 10%), 한쪽 칸 수: 기본 3(패치 7개, 70~130%)
+- 가로 칸 수: `auto`는 자동 크기면 한 줄, 패치 크기를 지정하면 한 줄 최대 칸 수
 
 예: C40 M70 Y20 K0, 간격 10%, 한쪽 3칸
 
@@ -79,6 +80,14 @@
 | 농도 | C28 M49 Y14 K0 | C32 M56 Y16 K0 | C36 M63 Y18 K0 | C40 M70 Y20 K0 | C44 M77 Y22 K0 | C48 M84 Y24 K0 | C52 M91 Y26 K0 |
 
 값은 CMYK 숫자에 대한 계산이라, 눈에 보이는 변화는 고르지 않을 수 있습니다. 100을 넘는 값은 100으로 맞추고 경고하는데, 이때 채널 사이 비율이 깨져 색상이 조금 틀어질 수 있습니다.
+
+<p align="center">
+  <img src="docs/ui/screens/1600x900-chroma.png" width="100%" alt="채도 미리보기">
+</p>
+
+<p align="center">
+  <img src="docs/ui/screens/1600x900-strength.png" width="100%" alt="농도 미리보기">
+</p>
 
 ## 인쇄 현장에 맞춘 출력
 
@@ -113,7 +122,7 @@ PDF를 만드는 동안에도 화면은 멈추지 않습니다. 끝나면 만들
 
 ## 새로 바뀐 점
 
-**0.2.0**
+**0.2.0 (2026년 12월)**
 - **채도·농도 탭이 생겼습니다.** 기준 색을 가운데 두고 더 탁하게·선명하게(채도), 더 연하게·진하게(농도) 펼친 패치를 한 장으로 비교합니다.
 - 탭 이름을 **격자·보간·채도·농도**로 줄였습니다.
 
@@ -129,7 +138,7 @@ PDF를 만드는 동안에도 화면은 멈추지 않습니다. 끝나면 만들
 
 Windows 10/11 x64용입니다. 설치 과정 없이 압축만 풀어서 실행합니다.
 
-1. [최신 릴리스](https://github.com/steves460ng/color-patch-maker/releases/latest)에서 **Assets** 아래의 `ColorPatchMaker-<버전>-windows-x64.zip`을 내려받습니다(약 63MB). 이전 버전은 [Releases](https://github.com/steves460ng/color-patch-maker/releases) 페이지에 있습니다.
+1. [최신 릴리스](https://github.com/steves460ng/color-patch-maker/releases/latest)에서 **Assets** 아래의 `ColorPatchMaker-<버전>-windows-x64.zip`을 내려받습니다(약 59MB). 이전 버전은 [Releases](https://github.com/steves460ng/color-patch-maker/releases) 페이지에 있습니다.
 2. 압축을 원하는 위치에 풉니다.
 3. 압축을 푼 폴더에서 `ColorPatchMaker.exe`를 실행합니다.
 

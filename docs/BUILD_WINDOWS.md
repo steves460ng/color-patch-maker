@@ -71,8 +71,8 @@ if ($LASTEXITCODE -ne 0) { throw '빌드 실패: 위 단계별 오류를 확인�
 정상 출력 예시(경로와 테스트 수는 버전에 따라 달라질 수 있음):
 
 ```text
-414 passed ...
-배포 압축 파일: C:\work\color-patch-maker\release\ColorPatchMaker-0.1.0-windows-x64.zip (86.0 MB, 항목 ...개)
+1077 passed ...
+배포 압축 파일: C:\work\color-patch-maker\release\ColorPatchMaker-0.2.0-windows-x64.zip (59.1 MB, 항목 ...개)
 빌드 완료 (실행 검증은 check_windows.ps1 및 GUI 수동 확인 필요)
 C:\work\color-patch-maker\dist\ColorPatchMaker\ColorPatchMaker.exe
 ```
@@ -121,12 +121,13 @@ Start-Process .\dist\ColorPatchMaker\ColorPatchMaker.exe
 | 출력 확인 스크립트(격자·보간·분할·역검사·소수 거부) | | |
 | GUI 창 열림, 별도 콘솔 창 없음 | | |
 | 아이콘: 탐색기의 EXE, GUI 창 제목 표시줄, 작업 표시줄 | | |
-| 격자·보간 미리보기 및 패치 선택 | | |
+| 격자·보간·채도·농도 미리보기 및 패치 선택 | | |
 | 실제 폴더 선택 창으로 저장 폴더 선택 | | |
 | PDF 만들기, 생성 중 입력 잠금·창 응답 | | |
 | 완료 목록·역검사 통과, 폴더 열기 | | |
+| 파일 이름 지정, 라벨 끄기, 메뉴 바(작업 열기·언어 선택) | | |
 | 1024×720, 1600×900에서 알림 가림 없음(기본·입력 오류·생성 중·완료·실패) | | |
-| Windows 글꼴·배율에서 두 탭 전환 및 창 크기 변경 | | |
+| Windows 글꼴·배율에서 네 탭 전환 및 창 크기 변경 | | |
 | 종료 후 재실행 시 폴더·레이아웃 복원, CMYK 기본값 | | |
 | Python 없는 PC의 출력 확인 스크립트 통과 | | |
 | Python 없는 PC의 GUI 및 실제 PDF 생성 | | |

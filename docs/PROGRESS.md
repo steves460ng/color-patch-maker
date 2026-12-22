@@ -181,6 +181,7 @@ GUI는 2-1 배치, 2-2 연결, 2-3 출력의 세 PR로 나눠 진행합니다(�
 | 2026-12-18 | 2-11 CI 남은 1건 | `124bbfc` Windows 1076 통과·1 실패: 넓은 글꼴 흉내(DejaVu Sans Mono)가 Windows에 없어 더 넓은 글꼴로 대체되어 탭 합 520px. 실제 Windows 글꼴 경우(wide=False)는 통과. 흉내 글꼴이 없으면 그 경우만 건너뛰도록 함(기준은 그대로) | CI 결과 확인 |
 | 2026-12-19 | 버전 0.2.0 | `pyproject.toml` 0.1.0→0.2.0(채도·농도 추가, #40), README 두 언어 "새로 바뀐 점"에 0.2.0 항목. 코드 변경 없음. Linux 검사는 PR 참조 | 병합 후 사용자가 요청하면 `v0.2.0` 태그로 릴리스 |
 | 2026-12-19 | 0.2.0 병합·수동 릴리스 결정 | #41 병합(`435a858`). 병합 후 `main` CI #19: Ubuntu·Windows 테스트, Windows 빌드·출력 확인 모두 통과(자동 검사). 클라우드 세션에서 `v0.2.0` 태그 push 거부(git push HTTP 403), GitHub API 태그 생성도 프록시가 거부(HTTP 403). 사용자 결정: 로컬 빌드 후 Releases에 수동 게시. 실물 확인 없음. 참고(추측): 웹에서 릴리스를 발행하면 생긴 태그로 `release.yml`이 돌아 "이미 릴리스가 있음"으로 실패할 수 있으나 게시된 릴리스에는 영향 없음 | 사용자가 0.2.0 ZIP 게시, 게시 후 태그·ZIP 이름 확인. 이후 릴리스는 로컬에서 태그 push |
+| 2026-12-22 | 0.2.0 README·매뉴얼 문서·캡처 갱신 | `scripts/capture_gui.py`에 `chroma`·`strength` 상태 추가 후 한국어·영어 캡처 각 28장(총 56장) 재생성, `README.md`·`README.ko.md`(채도·농도 캡처·가로 칸 수 안내·릴리스 날짜·ZIP 약 59MB), `docs/BUILD_WINDOWS.md`·`docs/DEVELOPMENT.md`(157개 키·캡처 안내)·`docs/handoff.md`·`docs/PROGRESS.md` 갱신. 자동 검사: Linux x86_64 / Python 3.12.16 / PySide6 6.8.3 offscreen `scripts/check.py` 전체 1077개 통과(40.2초). Windows 화면·배율·실제 인쇄 미확인 | PR CI 결과 확인, Windows GUI 수동 확인 및 4단계 현장 사이클 |
 
 ## 단계별 검증 요약
 
