@@ -6,7 +6,7 @@ from pathlib import Path
 from PySide6.QtCore import QThread, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QFileDialog
-from color_patch_maker.engine import file_name
+from color_patch_maker.engine import file_name, output_names
 from color_patch_maker.engine.pdf import export, preview_paths
 
 
@@ -88,14 +88,18 @@ class OutputController:
         self.widget('file_name_error').setText(name_error)
         self.widget('file_name').setStyleSheet('border: 1px solid #b3261e;' if name_error else '')
         document = self.controller.document
-        if document and not error and not name_error:
-            try:
-                names = [Path(p).name for p in preview_paths(document,folder,name) if p.endswith('.pdf')]
-                self.widget('filename_preview').setText(names[0] if len(names)==1 else self.t('output.filename_range', first=names[0], last=names[-1]))
-            except OSError as exc:
-                error = failure_message(exc, self.language)
-                self.widget('output_folder_error').setText(error)
-        if document and name_error:
+        if document and not name_error:
+            if not error:
+                try:
+                    names = [Path(p).name for p in preview_paths(document, folder, name) if p.endswith('.pdf')]
+                except OSError as exc:
+                    error = failure_message(exc, self.language)
+                    self.widget('output_folder_error').setText(error)
+                    names = output_names(document, name)
+            else:
+                names = output_names(document, name)
+            self.widget('filename_preview').setText(names[0] if len(names) == 1 else self.t('output.filename_range', first=names[0], last=names[-1]))
+        elif document and name_error:
             self.widget('filename_preview').setText('–')
         self.widget('make_pdf_button').setEnabled(bool(document and not error and not name_error and not self.busy))
 

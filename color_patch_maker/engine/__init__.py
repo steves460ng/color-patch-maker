@@ -31,12 +31,14 @@ def integer(value, name, minimum=0, maximum=None):
 
 
 def color(values):
-    if len(values) != 4:
+    if not isinstance(values, (list, tuple)) or len(values) != 4:
         raise EngineError('input.color_count', target='cmyk', value=values)
     return [integer(v, k, 0, 100) for k, v in zip('CMYK', values)]
 
 
 def number(value, name, minimum=0):
+    if isinstance(value, bool):
+        raise EngineError('input.number', target=name, value=value, name=name, minimum=minimum)
     try:
         value = float(value)
     except (TypeError, ValueError):
@@ -80,9 +82,9 @@ def layout(mode, *, cmyk=None, start=None, end=None, channels='CM', step=1,
     if not isinstance(labels, bool):
         raise EngineError('input.labels', target='labels', value=labels)
     label_space = LABEL_SPACE_MM if labels else 0
-    paper = [number(v, 'paper') for v in paper]
-    if len(paper) != 2:
+    if not isinstance(paper, (list, tuple)) or len(paper) != 2:
         raise EngineError('input.paper_count', target='paper', value=paper)
+    paper = [number(v, 'paper') for v in paper]
     margin, gap = number(margin, 'margin'), number(gap, 'gap')
     width, height = paper[0] - 2 * margin, paper[1] - 2 * margin
     size = None if patch_size is None else number(patch_size, 'patch-size', 5)
@@ -179,7 +181,12 @@ def ramp_columns(cols, size, width, gap):
     """Row-wise modes: auto is 7 with auto size, otherwise as many as fit on one line."""
     if cols not in (None, 'auto'):
         return cols
-    return 7 if size is None else capacity(width + gap, size + gap)
+    if size is None:
+        return 7
+    fit = capacity(width + gap, size + gap)
+    if fit < 1:
+        raise EngineError('layout.patch_fit', target='patch_size', value=size)
+    return fit
 
 
 def input_errors(mode, **values):

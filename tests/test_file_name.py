@@ -148,6 +148,20 @@ def test_gui_invalid_name_blocks_and_recovers(window, tmp_path):
     assert not error.isVisible() and wid(window, 'make_pdf_button').isEnabled()
 
 
+def test_gui_name_preview_without_folder(window):
+    wid(window, 'output_folder').setText('')
+    assert not wid(window, 'make_pdf_button').isEnabled()
+    wid(window, 'file_name').setText('내 차트')
+    assert wid(window, 'filename_preview').text() == '내 차트.pdf'
+    wid(window, 'file_name').setText('a:b')
+    assert wid(window, 'filename_preview').text() == '–'
+    wid(window, 'file_name').setText('ab')
+    assert wid(window, 'filename_preview').text() == 'ab.pdf'
+    wid(window, 'file_name').setText('')
+    assert wid(window, 'filename_preview').text() == 'C40_M70_Y20_K0_CM_s1.pdf'
+    assert not wid(window, 'make_pdf_button').isEnabled()
+
+
 def test_gui_named_output_twice(window, tmp_path):
     wid(window, 'output_folder').setText(str(tmp_path))
     wid(window, 'file_name').setText('내 차트.pdf')
