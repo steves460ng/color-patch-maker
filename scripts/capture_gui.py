@@ -28,7 +28,7 @@ def wait_for(predicate):
 
 with TemporaryDirectory() as temp:
     for width,height in [(1024,720),(1600,900)]:
-        for state in ['grid','clamped','invalid','split','ramp','selected','generating','completed','failure','templates','card','unlabeled']:
+        for state in ['grid','clamped','invalid','split','ramp','chroma','strength','selected','generating','completed','failure','templates','card','unlabeled']:
             root=Path(temp)/f'{width}-{state}';root.mkdir()
             settings=QSettings(str(root/'settings.ini'),QSettings.Format.IniFormat)
             settings.setValue('language',language)
@@ -42,6 +42,8 @@ with TemporaryDirectory() as temp:
                 field('layout_patch_size',60)
                 window.findChild(QWidget,'next_page_button').click()
             elif state=='ramp':window.sidebar.tabs.setCurrentIndex(1)
+            elif state=='chroma':window.sidebar.tabs.setCurrentIndex(2)
+            elif state=='strength':window.sidebar.tabs.setCurrentIndex(3)
             elif state=='unlabeled':
                 # Card sheet with labels off and 10 mm patches (DESIGN.md 3.6).
                 for name,text in [('layout_width',85.6),('layout_height',54),('layout_margin',2),('layout_gap',1),('layout_patch_size',10)]:

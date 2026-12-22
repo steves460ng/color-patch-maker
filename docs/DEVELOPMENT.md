@@ -65,7 +65,7 @@ QT_QPA_PLATFORM=offscreen .venv/bin/python scripts/capture_gui.py --language ko
 QT_QPA_PLATFORM=offscreen .venv/bin/python scripts/capture_gui.py --language en
 ```
 
-캡처는 `docs/ui/screens/`에 저장됩니다.
+캡처는 한국어 `docs/ui/screens/`, 영어 `docs/ui/screens/en/`에 각각 28장(1024×720·1600×900, 격자·보간·채도·농도 및 상태별 화면)씩 저장됩니다.
 
 ## 실행 파일 설정 점검 (Linux)
 
@@ -99,7 +99,7 @@ QT_QPA_PLATFORM=offscreen CPM_OFFSCREEN_SMOKE_SETTINGS="$(mktemp -d)" CPM_OFFSCR
 
 ## 문구 사전과 오류·경고 (2-6·2-7)
 
-사용자 문구는 `engine/messages.py`의 `KO`·`EN` 사전에 있습니다. `CATALOGS`의 `ko`·`en`은 각각 **145개 키**입니다(2-8에서 명령줄 문구 2개 삭제, 2-9에서 파일 이름 문구 7개, 2-10에서 라벨·메뉴·작업 열기 문구 17개 추가). 두 언어의 키와 문장 인자가 정확히 같습니다. `t(key, language='ko', **values)`로 완성된 문장 틀에 값을 채웁니다. 없는 키·언어, 누락되거나 불필요한 인자는 KeyError로 즉시 드러납니다. 문장 일부를 붙이지 않고 범위 상한 유무 등은 별도 문장 틀로 둡니다. GUI 생성·갱신·대화 상자가 같은 함수를 사용합니다.
+사용자 문구는 `engine/messages.py`의 `KO`·`EN` 사전에 있습니다. `CATALOGS`의 `ko`·`en`은 각각 **157개 키**입니다(2-8에서 명령줄 문구 2개 삭제, 2-9에서 파일 이름 문구 7개, 2-10에서 라벨·메뉴·작업 열기 문구 17개, 2-11에서 채도·농도 문구 12개 추가). 두 언어의 키와 문장 인자가 정확히 같습니다. `t(key, language='ko', **values)`로 완성된 문장 틀에 값을 채웁니다. 없는 키·언어, 누락되거나 불필요한 인자는 KeyError로 즉시 드러납니다. 문장 일부를 붙이지 않고 범위 상한 유무 등은 별도 문장 틀로 둡니다. GUI 생성·갱신·대화 상자가 같은 함수를 사용합니다.
 
 - `EngineError(ValueError)`: `code`(사전 키), `target`(입력/검사 대상), `value`(문제가 된 값), `values`(문장 인자)를 가집니다. `str(error)`는 기존 한국어 문장이며 `error.render(language)`로 언어를 명시할 수 있습니다.
 - `Message`: `code`, `values`를 담고 `render(language)`로 경고·안내를 표시합니다. layout()의 고정 경고는 Message 목록이며 GUI의 분할 안내도 같은 구조입니다.

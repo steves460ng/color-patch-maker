@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/steves460ng/color-patch-maker/releases/latest"><b>Download for Windows</b></a> · Windows 10/11 x64 · ZIP, about 63 MB
+  <a href="https://github.com/steves460ng/color-patch-maker/releases/latest"><b>Download for Windows</b></a> · Windows 10/11 x64 · ZIP, about 59 MB
 </p>
 
 <p align="center">
@@ -70,6 +70,7 @@ Keeps the base color in the middle and spreads lower and higher ratios of it on 
 - **Chroma:** keeps the gray component (the lowest of C, M and Y) and K, and scales only the remaining color component. Use it when the hue is right but the color looks too dull or too vivid.
 - **Strength:** scales C, M, Y and K by the same ratio. Use it when the color is right but too strong or too light. Lightness changes too.
 - Step: any whole number from 1% (10% by default). Per side: 3 steps by default (7 patches, 70% to 130%).
+- Columns: `auto` puts all patches in one row with automatic patch size, or fits as many per row as possible when a patch size is set.
 
 Example: C40 M70 Y20 K0, step 10%, 3 per side
 
@@ -79,6 +80,14 @@ Example: C40 M70 Y20 K0, step 10%, 3 per side
 | Strength | C28 M49 Y14 K0 | C32 M56 Y16 K0 | C36 M63 Y18 K0 | C40 M70 Y20 K0 | C44 M77 Y22 K0 | C48 M84 Y24 K0 | C52 M91 Y26 K0 |
 
 The values are calculated on CMYK numbers, so the visible change may not be even. Values above 100 are held at 100 with a warning; the ratio between channels then breaks, and the hue may shift slightly.
+
+<p align="center">
+  <img src="docs/ui/screens/en/1600x900-chroma.png" width="100%" alt="Chroma preview">
+</p>
+
+<p align="center">
+  <img src="docs/ui/screens/en/1600x900-strength.png" width="100%" alt="Strength preview">
+</p>
 
 ## Output built for the print shop
 
@@ -113,7 +122,7 @@ Choose **File → Open work…** (Ctrl+O) and pick the `.json` file saved next t
 
 ## What's new
 
-**0.2.0**
+**0.2.0 (December 2026)**
 - **New Chroma and Strength tabs.** Keep the base color in the middle and compare duller or more vivid (chroma), or lighter or stronger (strength), versions on one sheet.
 - The tabs now have short names: **Grid, Ramp, Chroma, Strength**.
 
@@ -129,7 +138,7 @@ Choose **File → Open work…** (Ctrl+O) and pick the `.json` file saved next t
 
 For Windows 10/11 x64. There is no installer; just unzip and run.
 
-1. Open the [latest release](https://github.com/steves460ng/color-patch-maker/releases/latest) and download `ColorPatchMaker-<version>-windows-x64.zip` under **Assets** (about 63 MB). Earlier versions are on the [Releases](https://github.com/steves460ng/color-patch-maker/releases) page.
+1. Open the [latest release](https://github.com/steves460ng/color-patch-maker/releases/latest) and download `ColorPatchMaker-<version>-windows-x64.zip` under **Assets** (about 59 MB). Earlier versions are on the [Releases](https://github.com/steves460ng/color-patch-maker/releases) page.
 2. Unzip it wherever you like.
 3. Run `ColorPatchMaker.exe` from the unzipped folder.
 
