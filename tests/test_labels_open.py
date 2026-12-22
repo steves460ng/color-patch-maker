@@ -178,6 +178,13 @@ def write(tmp_path, name, data):
     (lambda m: m.update(schema_version='3'), 'work.format'),
     (lambda m: m.pop('settings'), 'work.format'),
     (lambda m: m['settings'].update(labels='false'), 'input.labels'),
+    (lambda m: m['settings'].update(cmyk=None), 'input.color_count'),
+    (lambda m: m['settings'].update(cmyk=123), 'input.color_count'),
+    (lambda m: m['settings'].update(cmyk='1234'), 'input.color_count'),
+    (lambda m: m['settings'].update(paper=None), 'input.paper_count'),
+    (lambda m: m['settings'].update(paper={'305': 1, '505': 2}), 'input.paper_count'),
+    (lambda m: m['settings'].update(margin=True), 'input.number'),
+    (lambda m: m['settings'].update(paper=[True, 505]), 'input.number'),
 ])
 def test_read_work_rejects(tmp_path, change, code):
     path = manifests(export(layout('grid', cmyk=[40, 70, 20, 0]), tmp_path / 'out'))[0]

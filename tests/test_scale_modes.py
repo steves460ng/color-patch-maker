@@ -153,6 +153,18 @@ def test_layout_one_line_auto_and_row_split():
     assert len(rows['pages']) == 1 and len({p['rect_mm'][1] for p in patches(rows)}) == 3
 
 
+@pytest.mark.parametrize('cols', ['auto', None])
+@pytest.mark.parametrize('mode,inputs', [
+    ('ramp', dict(start=[40, 70, 20, 0], end=[30, 75, 30, 5], count=5)),
+    ('chroma', dict(cmyk=[40, 70, 20, 0], step=10, steps=3)),
+    ('strength', dict(cmyk=[40, 70, 20, 0], step=10, steps=3)),
+])
+def test_oversized_patch_with_auto_cols_raises_patch_fit(mode, inputs, cols):
+    with pytest.raises(EngineError) as caught:
+        layout(mode, **inputs, cols=cols, patch_size=100, paper=[85.6, 54], margin=2, gap=1)
+    assert caught.value.code == 'layout.patch_fit' and caught.value.target == 'patch_size'
+
+
 @pytest.mark.parametrize('mode', ['chroma', 'strength'])
 def test_input_errors_keys(mode):
     errors = input_errors(mode, cmyk=['40.5', 70, 20, 0], step='1.5', steps='0', cols='auto',
