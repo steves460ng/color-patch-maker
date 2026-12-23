@@ -3,7 +3,7 @@ requires = ["setuptools==80.9.0"]
 build-backend = "setuptools.build_meta"
 [project]
 name = "color-patch-maker"
-version = "0.2.0"
+version = "0.2.1"
 requires-python = ">=3.12"
 dependencies = ["reportlab==4.4.4", "pikepdf==10.0.2", "PySide6==6.8.3"]
 [tool.setuptools.packages.find]

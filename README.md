@@ -122,6 +122,11 @@ Choose **File → Open work…** (Ctrl+O) and pick the `.json` file saved next t
 
 ## What's new
 
+**0.2.1 (December 2026)**
+- **Scrolling no longer changes your settings.** Turning the mouse wheel over the channel, template or language selector, or over the mode tabs, used to change the selection. Now only a click or the keyboard does.
+- The file name preview keeps updating even before you choose a save folder.
+- In Ramp, Chroma and Strength, a patch size too large for the sheet now gives an error about the patch size, not the columns.
+
 **0.2.0 (December 2026)**
 - **New Chroma and Strength tabs.** Keep the base color in the middle and compare duller or more vivid (chroma), or lighter or stronger (strength), versions on one sheet.
 - The tabs now have short names: **Grid, Ramp, Chroma, Strength**.
